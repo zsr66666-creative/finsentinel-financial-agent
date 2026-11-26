@@ -1,23 +1,132 @@
 'use client';
+
 import { useEffect, useState } from 'react';
+import katex from 'katex';
 import { authFetch } from '@/lib/accounts.mjs';
 import { normalizeFinancialAnalysis } from '@/lib/domain.mjs';
+import { formulaExpression, formulaSubstitution, formatAnalysisValue, reportPdf } from '@/lib/financial-analysis-presentation.mjs';
+import { metricLabel } from './financial-metric-sources';
 
 type Row = Record<string, any>;
 
-function Chart({ chart }: { chart: Row }) {
-  const series = chart.series ?? [];
-  const values = series.flatMap((item: Row) => (item.points ?? [{ value: item.value }]).map((point: Row) => point.value == null ? null : Math.abs(Number(point.value)))).filter((value: number | null): value is number => value !== null);
-  const max = Math.max(1, ...values);
-  return <section className="panel padded financial-analysis-chart"><h3>{chart.title}</h3><p>{chart.unit === '%' ? '同比变化（%）' : '经营现金流 / 归母净利润'}</p><div className="financial-analysis-bars" role="img" aria-label={chart.title}>
-    {series.flatMap((item: Row) => (item.points ?? [{ period: chart.to_period, value: item.value }]).map((point: Row) => <div className="financial-analysis-row" key={`${item.name}-${point.period}`}><span>{item.name} · {point.period}</span><div className="financial-analysis-track"><span className={Number(point.value) < 0 ? 'negative' : ''} style={{ width: point.value == null ? 0 : `${Math.max(2, Math.abs(Number(point.value)) / max * 100)}%` }} /></div><b>{point.value == null ? '—' : `${point.value}${chart.unit === 'ratio' ? '倍' : chart.unit}`}</b></div>))}
-  </div><small>数据由确定性公式生成；缺失年度不插补。</small></section>;
+const periods = Array.from({ length: 11 }, (_, i) => `${2026 - i}FY`);
+
+function pointNumber(value: unknown) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 }
 
-export function FinancialAnalysisPanel({ companyId, defaultFrom = '2023FY', defaultTo = '2024FY' }: { companyId: string; defaultFrom?: string; defaultTo?: string }) {
-  const [fromPeriod, setFromPeriod] = useState(defaultFrom); const [toPeriod, setToPeriod] = useState(defaultTo);
-  const [result, setResult] = useState<Row | null>(null); const [loading, setLoading] = useState(false); const [error, setError] = useState('');
-  useEffect(() => { setResult(null); setError(''); }, [companyId]);
-  async function run() { setLoading(true); setError(''); try { const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?from_period=${encodeURIComponent(fromPeriod)}&to_period=${encodeURIComponent(toPeriod)}`, { cache: 'no-store' }); if (!response.ok) throw new Error(`财务分析接口返回 ${response.status}`); setResult(normalizeFinancialAnalysis(await response.json())); } catch (e) { setError(e instanceof Error ? e.message : '财务分析失败'); } finally { setLoading(false); } }
-  return <section className="financial-analysis-panel"><div className="panel comparison-card"><div className="panel-heading"><div><h2>现金流与净利润背离分析</h2><p>仅使用已人工核验、口径一致且可回溯到年报页码的数据。</p></div><span className="financial-review-tag">确定性公式</span></div><div className="financial-analysis-controls"><label>起始年度<select value={fromPeriod} onChange={e => setFromPeriod(e.target.value)}>{Array.from({ length: 11 }, (_, i) => `${2026 - i}FY`).map(period => <option key={period}>{period}</option>)}</select></label><label>截止年度<select value={toPeriod} onChange={e => setToPeriod(e.target.value)}>{Array.from({ length: 11 }, (_, i) => `${2026 - i}FY`).map(period => <option key={period}>{period}</option>)}</select></label><button type="button" className="primary-button" disabled={loading} onClick={run}>{loading ? '计算中…' : '运行可审计分析'}</button></div>{error && <p className="portal-state error" role="alert">{error}</p>}</div>{result && <><div className={`panel comparison-card financial-analysis-conclusion ${result.status === 'completed' ? 'verified' : 'review'}`}><span>{result.status === 'completed' ? '结构化规则结论' : '需人工复核'}</span><h2>{result.classification}</h2><p>{result.reason ?? '确定性公式计算；不构成投资建议。'}</p></div><div className="financial-analysis-chart-grid">{result.charts.map((chart: Row) => <Chart chart={chart} key={chart.id} />)}</div><section className="panel comparison-card"><h2>计算输入与证据</h2>{Object.entries(result.metrics).length ? Object.entries(result.metrics).map(([name, metric]: [string, any]) => <article className="financial-analysis-metric" key={name}><strong>{name}</strong><b>{metric.value} {metric.unit}</b><code>{metric.formula}</code><small>输入：{metric.input_ids?.join('、')} · PDF 页码：{metric.pages?.join('、')}</small></article>) : <p className="empty">缺少完整且已核验的输入，当前不生成数值结论。</p>}{result.evidence.map((item: Row) => <blockquote className="financial-proof" key={item.evidence_id}><strong>{item.metric} · {item.period} · PDF 第 {item.page ?? '—'} 页</strong><p>{item.excerpt ?? '缺少原文摘录'}</p><small>SHA256 {item.document_sha256 ?? '未核验'}</small>{item.source_url && <a href={item.source_url} target="_blank" rel="noreferrer">打开年报 PDF ↗</a>}</blockquote>)}</section></>}</section>;
+function Chart({ chart, toPeriod }: { chart: Row; toPeriod: string }) {
+  const percent = chart.unit === '%';
+  const points = (chart.series ?? []).flatMap((series: Row) =>
+    (series.points ?? [{ period: toPeriod, value: series.value }]).map((point: Row) => ({
+      label: percent ? `${series.name} · ${point.period}` : point.period,
+      value: pointNumber(point.value),
+    }))) as { label: string; value: number | null }[];
+  const max = Math.max(1, ...points.map(({ value }) => Math.abs(value ?? 0)));
+  const signed = percent || points.some(({ value }) => value !== null && value < 0);
+  return <section className="panel padded financial-analysis-chart">
+    <h3>{chart.title}</h3>
+    <p>{percent ? '同比变化（%）' : '经营现金流净额 / 归母净利润（倍）'}</p>
+    <ul className="financial-analysis-bars">
+      {points.map(({ label, value }, index) => {
+        const width = Math.abs(value ?? 0) / max * (signed ? 50 : 100);
+        const negative = value !== null && value < 0;
+        return <li className="financial-analysis-row" key={index}>
+          <span>{label}</span><strong>{formatAnalysisValue(value === null ? null : String(value), chart.unit)}</strong>
+          <div className={'financial-analysis-track' + (signed ? ' signed' : '')} aria-hidden="true">
+            <span className={negative ? 'negative' : ''} style={{ width: `${width}%`, left: `${signed ? 50 - (negative ? width : 0) : 0}%` }} />
+          </div>
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
+function Calculation({ name, metric, evidence, inputs }: { name: string; metric: Row; evidence: Row[]; inputs: Row[] }) {
+  const expression = formulaExpression(name);
+  if (!expression) return null;
+  const label = name === 'net_profit_yoy' ? '归母净利润同比' : name === 'operating_cash_flow_yoy' ? '经营现金流净额同比' : '现金流利润比';
+  const substitutions = formulaSubstitution(metric, inputs, evidence);
+  return <article className="financial-calculation">
+    <header><h3>{label}</h3><strong>{formatAnalysisValue(metric.value, metric.unit)}</strong></header>
+    <div className="financial-equation" dangerouslySetInnerHTML={{ __html: katex.renderToString(expression, { displayMode: true }) }} />
+    <p>{name === 'net_profit_yoy' ? 'NP 表示归母净利润' : name === 'operating_cash_flow_yoy' ? 'OCF 表示经营活动现金流量净额' : '经营活动现金流量净额 ÷ 归母净利润'}</p>
+    <details>
+      <summary>查看代入数据</summary>
+      {substitutions.length ? <dl>{substitutions.map((item, index) => <div key={`${item.period}-${index}`}>
+        <dt>{item.period} · {item.label}</dt><dd>{item.value} · 第 {item.page ?? '—'} 页</dd>
+      </div>)}</dl> : <p>输入金额与来源页码见年报来源。</p>}
+    </details>
+  </article>;
+}
+
+export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: string; inputs: Row[] }) {
+  const [fromPeriod, setFromPeriod] = useState('2023FY');
+  const [toPeriod, setToPeriod] = useState('2024FY');
+  const [result, setResult] = useState<ReturnType<typeof normalizeFinancialAnalysis> | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [request, setRequest] = useState<{ from: string; to: string } | null>(null);
+
+  useEffect(() => {
+    if (!request) return;
+    const controller = new AbortController();
+    async function run(from: string, to: string) {
+      try {
+        const query = new URLSearchParams({ from_period: from, to_period: to });
+        const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });
+        if (!response.ok) throw new Error(`财务分析接口返回 ${response.status}`);
+        const data = normalizeFinancialAnalysis(await response.json());
+        if (!controller.signal.aborted) setResult(data);
+      } catch (failure) {
+        if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : '财务分析失败');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void run(request.from, request.to);
+    return () => controller.abort();
+  }, [companyId, request]);
+
+  return <section className="financial-analysis-panel" aria-busy={loading}>
+    <div className="panel comparison-card">
+      <div className="panel-heading"><div><h2>现金流与净利润背离分析</h2><p>使用已人工核验、口径一致的年报数据。</p></div></div>
+      <div className="financial-analysis-controls">
+        <label>起始年度<select disabled={loading} value={fromPeriod} onChange={event => setFromPeriod(event.target.value)}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
+        <label>截止年度<select disabled={loading} value={toPeriod} onChange={event => setToPeriod(event.target.value)}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
+        <button type="button" className="primary-button" disabled={loading || fromPeriod >= toPeriod} onClick={() => {
+          setLoading(true); setError(''); setResult(null); setRequest({ from: fromPeriod, to: toPeriod });
+        }}>{loading ? '计算中…' : '运行可审计分析'}</button>
+      </div>
+      {error && <p className="portal-state error" role="alert">{error}</p>}
+    </div>
+    {result && <>
+      <section className={`panel padded financial-analysis-conclusion ${result.status === 'completed' ? 'verified' : 'review'}`}>
+        <span>{result.from_period} – {result.to_period} · {result.status === 'completed' ? '分析结论' : '需人工复核'}</span>
+        <h2>{result.classification}</h2>
+        {result.status !== 'completed' && <p>所选年度中的部分数据缺失或未通过核验。</p>}
+      </section>
+      {result.charts.length > 0 && <div className="financial-analysis-chart-grid">
+        {result.charts.map((chart: Row) => <Chart chart={chart} toPeriod={result.to_period ?? ''} key={chart.id} />)}
+      </div>}
+      {Object.keys(result.metrics).length > 0 && <section className="panel padded">
+        <h2>计算方法</h2><p>本期为 {result.to_period}，上期为上一年度。</p>
+        <div className="financial-calculation-grid">
+          {Object.entries(result.metrics).map(([name, metric]) => <Calculation key={name} name={name} metric={metric as Row} evidence={result.evidence} inputs={inputs} />)}
+        </div>
+      </section>}
+      {result.evidence.length > 0 && <section className="panel padded">
+        <h2>年报来源</h2>
+        <ul className="financial-source-list">{result.evidence.map((item: Row) => {
+          const href = reportPdf(item.source_url, item.page);
+          return <li key={item.evidence_id}>
+            <div><strong>{metricLabel(item.metric)}</strong><small>{item.period} · PDF 第 {item.page ?? '—'} 页</small></div>
+            {href ? <a className="secondary-button" href={href} target="_blank" rel="noreferrer">打开年报 PDF ↗</a> : <small>暂无 PDF 链接</small>}
+          </li>;
+        })}</ul>
+      </section>}
+    </>}
+  </section>;
 }
