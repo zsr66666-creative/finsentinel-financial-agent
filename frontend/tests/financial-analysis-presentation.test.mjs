@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { formatAnalysisValue, formulaExpression, formulaSubstitution, reportPdf } from '../src/lib/financial-analysis-presentation.mjs';
+
+test('company pages keep only the first duplicate analysis panel visible', () => {
+  const css = readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8');
+  assert.match(css, /\.company-research\s*>\s*\.financial-analysis-panel\s*~\s*\.financial-analysis-panel\s*\{\s*display:\s*none;\s*\}/);
+});
 
 test('analysis values use readable precision and units', () => {
   assert.equal(formatAnalysisValue('0.409751625', '%'), '+0.41%');

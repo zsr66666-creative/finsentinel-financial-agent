@@ -565,6 +565,7 @@ html[data-theme="dark"] .comparison-card > .panel-heading { background:none; }
 @media(max-width:600px) { .financial-amounts { grid-template-columns:minmax(0,1fr); } .financial-check-item { padding:14px; } }
 
 .financial-analysis-panel { display:grid; gap:18px; margin:20px 0; }
+.company-research > .financial-analysis-panel ~ .financial-analysis-panel { display:none; }
 .financial-analysis-controls { display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; margin-top:18px; }
 .financial-analysis-controls label { display:grid; gap:6px; color:var(--muted); font-size:12px; }
 .financial-analysis-controls select { min-width:130px; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--panel); }
