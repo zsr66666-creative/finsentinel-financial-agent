@@ -53,7 +53,7 @@ export function CompanyResearch({ companyId }: { companyId: string }) {
   const shownMetrics = metrics.filter(row => period === 'all' || row.period === period);
   const shownAlerts = alerts.filter(row => period === 'all' || row.period === period);
   const indexedOnly = company?.data_mode === 'real_pdf_candidates';
-  const demo = company && !['real', 'reviewed_real_pdf', 'real_pdf_candidates'].includes(company.data_mode);
+  const demo = company && !['real', 'real_corpus', 'reviewed_real_pdf', 'real_pdf_candidates'].includes(company.data_mode);
   return <PortalShell title={company?.name ?? "公司研究"}><div className="content company-research">
     <div className="page-heading"><div><div className="eyebrow">COMPANY RESEARCH</div><h1>{company?.name ?? '公司研究'}</h1><p>{companyId} · {company?.industry ?? company?.sector ?? '行业待标注'}</p></div><Link className="secondary-button" href="/companies">返回公司库</Link></div>
     {loading && <p role="status">正在加载公司数据…</p>}
