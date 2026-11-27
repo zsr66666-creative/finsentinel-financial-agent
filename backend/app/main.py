@@ -368,7 +368,17 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
 
     @app.get('/api/v1/companies/{company_id}/financial-analysis')
     def financial_analysis(company_id: str, from_period: str, to_period: str):
-        company = require('companies', company_id)
+        company = store.get('companies', company_id)
+        if not company:
+            # Indexed PDF candidates are exposed by the company profile route
+            # before human-verified financial rows are imported into
+            # ``companies``.  They still need a structured, non-error response
+            # from analysis so the UI can explain that review is pending.
+            scopes = [scope for scope in list_scopes(store.engine)['items'] if scope['company_code'] == company_id]
+            if not scopes:
+                raise HTTPException(404, 'companies record not found')
+            company = {'id': company_id, 'name': scopes[0]['company_name'],
+                       'data_mode': 'real_pdf_candidates'}
         try:
             first, last = int(from_period.removesuffix('FY')), int(to_period.removesuffix('FY'))
         except ValueError as exc:
@@ -380,6 +390,12 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
             return {**result, 'company_id':company_id, 'company_name':company['name'],
                     'from_period':from_period, 'to_period':to_period,
                     'reason':'synthetic demo data cannot support a real financial conclusion'}
+        if company.get('data_mode') == 'real_pdf_candidates':
+            return {'status': 'needs_review', 'classification': '无法判断',
+                    'reason': '缺少已核验的财务输入', 'charts': [], 'metrics': {},
+                    'evidence': [], 'company_id': company_id,
+                    'company_name': company['name'], 'from_period': from_period,
+                    'to_period': to_period}
 
         def record(metric, period):
             rows = [item for item in store.all('financial_metrics') if item.get('company_id') == company_id

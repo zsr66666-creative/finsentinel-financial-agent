@@ -121,3 +121,24 @@ def test_five_pilot_companies_without_verified_financial_values_never_get_numeri
             assert result['status'] == 'needs_review'
             assert result['classification'] == '无法判断'
             assert result['metrics'] == {}
+
+
+def test_indexed_candidate_without_verified_company_row_returns_needs_review():
+    app = create_app(database_url='sqlite://', data_mode='empty')
+    with app.state.store.engine.begin() as conn:
+        conn.exec_driver_sql('CREATE TABLE document_chunk_embeddings (model TEXT, dimensions INTEGER, provenance TEXT)')
+        import json
+        from app.online_query import MODEL_ID
+        conn.exec_driver_sql(
+            'INSERT INTO document_chunk_embeddings VALUES (?, 512, ?)',
+            (MODEL_ID, json.dumps({'company_code':'002230','period':'2024FY','document_id':'doc',
+                                   'document_sha256':'a'*64,'page':2,'text':'候选年报文本',
+                                   'source_status':'official_pdf_hash_verified_unreviewed'})))
+    response = TestClient(app).get('/api/v1/companies/002230/financial-analysis?from_period=2023FY&to_period=2024FY')
+    assert response.status_code == 200
+    result = response.json()
+    assert result['status'] == 'needs_review'
+    assert result['classification'] == '无法判断'
+    assert result['metrics'] == {}
+    assert result['charts'] == []
+    assert result['evidence'] == []
