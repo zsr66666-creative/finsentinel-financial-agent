@@ -68,7 +68,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
   const [result, setResult] = useState<ReturnType<typeof normalizeFinancialAnalysis> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [request, setRequest] = useState<{ from: string; to: string } | null>(null);
+  const [request, setRequest] = useState<{ from: string; to: string } | null>({ from: '2023FY', to: '2024FY' });
 
   useEffect(() => {
     if (!request) return;
