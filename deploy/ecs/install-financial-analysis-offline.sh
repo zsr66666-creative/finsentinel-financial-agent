@@ -109,7 +109,7 @@ install -d -o root -g root -m 700 "$release/backup"
 sudo -u postgres pg_dump -Fc -d finsentinel >"$release/backup/database.dump"
 chmod 600 "$release/backup/database.dump"
 [[ -s "$release/backup/database.dump" ]]
-backend_drop='/etc/systemd/system/finsentinel-backend.service.d/99-financial-analysis.conf'
+backend_drop='/etc/systemd/system/finsentinel-backend.service.d/zzzzzz-financial-analysis.conf'
 mkdir -p "$(dirname "$backend_drop")"
 backend_previous=0
 if [[ -f "$backend_drop" ]]; then cp -p "$backend_drop" "$release/backup/backend.conf"; backend_previous=1; fi
