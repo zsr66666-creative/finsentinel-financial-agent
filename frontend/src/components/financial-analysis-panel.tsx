@@ -84,7 +84,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
       try {
         const query = new URLSearchParams({ from_period: from, to_period: to });
         const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });
-        if (!response.ok) throw new Error(`财务分析接口返回 ${response.status}`);
+        if (!response.ok) throw new Error(response.status === 401 ? '登录会话已失效，请重新登录后再计算。' : response.status === 422 ? '年度范围无效，请选择起始年度早于截止年度。' : `财务分析接口返回 ${response.status}`);
         const data = normalizeFinancialAnalysis(await response.json());
         if (!controller.signal.aborted) { setResponseState(`接口已返回：${data.status}`); setResult(data); }
       } catch (failure) {
@@ -114,7 +114,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
       <section className={`panel padded financial-analysis-conclusion ${result.status === 'completed' ? 'verified' : 'review'}`}>
         <span>{result.from_period} – {result.to_period} · {result.status === 'completed' ? '分析结论' : '需人工复核'}</span>
         <h2>{result.classification}</h2>
-        {result.status !== 'completed' && <p>所选年度中的部分数据缺失或未通过核验。</p>}
+        {result.status !== 'completed' && <p>{result.reason === '缺少已核验的财务输入' ? '尚无已核验财务输入，当前无法计算。请先完成人工核验。' : '所选年度没有完整的已核验数据，当前无法计算。请缩小年度范围或先完成人工核验。'}</p>}
       </section>
       {result.charts.length > 0 && <div className="financial-analysis-chart-grid">
         {result.charts.map((chart: Row) => <Chart chart={chart} toPeriod={result.to_period ?? ''} key={chart.id} />)}
