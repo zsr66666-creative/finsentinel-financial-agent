@@ -49,9 +49,15 @@ function Calculation({ name, metric, evidence, inputs }: { name: string; metric:
   if (!expression) return null;
   const label = name === 'net_profit_yoy' ? '归母净利润同比' : name === 'operating_cash_flow_yoy' ? '经营现金流净额同比' : '现金流利润比';
   const substitutions = formulaSubstitution(metric, inputs, evidence);
+  let equation: React.ReactNode;
+  try {
+    equation = <div className="financial-equation" dangerouslySetInnerHTML={{ __html: katex.renderToString(expression, { displayMode: true }) }} />;
+  } catch {
+    equation = <div className="financial-equation" role="math"><code>{expression}</code></div>;
+  }
   return <article className="financial-calculation">
     <header><h3>{label}</h3><strong>{formatAnalysisValue(metric.value, metric.unit)}</strong></header>
-    <div className="financial-equation" dangerouslySetInnerHTML={{ __html: katex.renderToString(expression, { displayMode: true }) }} />
+    {equation}
     <p>{name === 'net_profit_yoy' ? 'NP 表示归母净利润' : name === 'operating_cash_flow_yoy' ? 'OCF 表示经营活动现金流量净额' : '经营活动现金流量净额 ÷ 归母净利润'}</p>
     <details>
       <summary>查看代入数据</summary>
