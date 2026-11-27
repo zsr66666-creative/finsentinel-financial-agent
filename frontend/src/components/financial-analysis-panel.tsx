@@ -68,6 +68,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
   const [result, setResult] = useState<ReturnType<typeof normalizeFinancialAnalysis> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [responseState, setResponseState] = useState('');
   const [request, setRequest] = useState<{ from: string; to: string } | null>({ from: '2023FY', to: '2024FY' });
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
         const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error(`财务分析接口返回 ${response.status}`);
         const data = normalizeFinancialAnalysis(await response.json());
-        if (!controller.signal.aborted) setResult(data);
+        if (!controller.signal.aborted) { setResponseState(`接口已返回：${data.status}`); setResult(data); }
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : '财务分析失败');
       } finally {
@@ -101,6 +102,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
         }}>{loading ? '计算中…' : '运行可审计分析'}</button>
       </div>
       {error && <p className="portal-state error" role="alert">{error}</p>}
+      {!error && responseState && <p className="portal-state" role="status">{responseState}</p>}
     </div>
     {result && <>
       <section className={`panel padded financial-analysis-conclusion ${result.status === 'completed' ? 'verified' : 'review'}`}>
