@@ -24,3 +24,11 @@ test('all-company analysis selects the sourced years and explains automatic vali
   assert.match(source, /missing_inputs/);
   assert.doesNotMatch(source, /使用已人工核验、口径一致的年报数据/);
 });
+
+test('auditable analysis stays hidden until the user submits a year range', () => {
+  const source = readFileSync(new URL('../src/components/financial-analysis-panel.tsx', import.meta.url), 'utf8');
+
+  assert.match(source, /useState<\{ from: string; to: string \} \| null>\(null\)/);
+  assert.match(source, /setRequest\(\{ from: fromPeriod, to: toPeriod \}\)/);
+  assert.match(source, /if \(!request\) return;/);
+});

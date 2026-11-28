@@ -85,7 +85,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [responseState, setResponseState] = useState('');
-  const [request, setRequest] = useState<{ from: string; to: string } | null>({ from: '2024FY', to: '2025FY' });
+  const [request, setRequest] = useState<{ from: string; to: string } | null>(null);
 
   useEffect(() => {
     if (!request) return;
@@ -111,8 +111,12 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
     <div className="panel comparison-card">
       <div className="panel-heading"><div><h2>现金流与净利润背离分析</h2><p>当前覆盖 2024FY 与 2025FY。来源按 PDF 哈希、报表项目、年度列、单位、物理页码和原文自动交叉校验；这不代表人工复核。结果标记为“来源校验（自动）”。</p></div></div>
       <div className="financial-analysis-controls">
-        <label>起始年度<select disabled={loading} value={fromPeriod} onChange={event => setFromPeriod(event.target.value)}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
-        <label>截止年度<select disabled={loading} value={toPeriod} onChange={event => setToPeriod(event.target.value)}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
+        <label>起始年度<select disabled={loading} value={fromPeriod} onChange={event => {
+          setFromPeriod(event.target.value); setResult(null); setError(''); setResponseState('');
+        }}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
+        <label>截止年度<select disabled={loading} value={toPeriod} onChange={event => {
+          setToPeriod(event.target.value); setResult(null); setError(''); setResponseState('');
+        }}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
         <button type="button" className="primary-button" disabled={loading || fromPeriod >= toPeriod} onClick={() => {
           setLoading(true); setError(''); setResult(null); setRequest({ from: fromPeriod, to: toPeriod });
         }}>{loading ? '计算中…' : '运行可审计分析'}</button>
