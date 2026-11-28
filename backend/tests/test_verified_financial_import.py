@@ -142,6 +142,13 @@ def test_offline_installer_keeps_encoder_out_of_restart_path_and_has_acceptance_
     assert 'Environment=DATA_MODE=real_corpus' in script
 
 
+def test_offline_installer_acceptance_allows_shared_evidence_spans():
+    root = Path(__file__).resolve().parents[2]
+    script = (root / 'deploy/ecs/install-financial-analysis-offline.sh').read_text(encoding='utf-8')
+    assert "body.get('missing_inputs')" in script
+    assert "len(body.get('evidence', [])) < 4" not in script
+
+
 def test_approved_financial_corpus_uses_real_newlines_in_pdf_excerpts():
     corpus = Path(__file__).resolve().parents[2] / 'data/verified-financials/000157-2023-2024.jsonl'
     records = _read_records(corpus)
