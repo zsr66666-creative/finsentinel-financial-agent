@@ -1,4 +1,4 @@
-"""Acquire pinned full 2025 annual reports for every production company."""
+"""Acquire pinned full annual reports for every production company."""
 
 import argparse
 from datetime import date
@@ -19,8 +19,8 @@ from app.ingestion.source_policy import download_pdf
 
 def validate_manifest(manifest, company_codes):
     year = manifest.get('report_year')
-    if year != 2025 or manifest.get('report_type') != 'annual':
-        raise ValueError('manifest must contain 2025 annual reports')
+    if not isinstance(year, int) or not 2000 <= year <= 2100 or manifest.get('report_type') != 'annual':
+        raise ValueError('manifest must contain one annual-report year')
     expected = {str(code) for code in company_codes}
     if not expected or any(not re.fullmatch(r'\d{6}', code) for code in expected):
         raise ValueError('company list must contain six-digit stock codes')
@@ -33,7 +33,7 @@ def validate_manifest(manifest, company_codes):
             raise ValueError(f'invalid or duplicate company code in source manifest: {code}')
         seen.add(code)
         title = re.sub(r'\s+', '', str(item.get('title', '')))
-        if '2025年年度报告' not in title or '摘要' in title or '英文版' in title:
+        if f'{year}年年度报告' not in title or '摘要' in title or '英文版' in title:
             raise ValueError(f'{code} must use the full annual report')
         announcement_id = str(item.get('announcement_id', ''))
         url = str(item.get('source_url', ''))
@@ -48,12 +48,12 @@ def validate_manifest(manifest, company_codes):
             published_at = date.fromisoformat(item['published_at'])
         except (KeyError, TypeError, ValueError):
             raise ValueError(f'{code} has an invalid publication date') from None
-        if published_at.year < 2026:
-            raise ValueError(f'{code} publication date does not match the 2025 annual filing')
+        if published_at.year < year + 1:
+            raise ValueError(f'{code} publication date does not match the {year} annual filing')
         reports.append({
             'id': '',
             'company_code': code,
-            'report_period': '2025FY',
+            'report_period': f'{year}FY',
             'report_type': 'annual',
             'title': title,
             'published_at': published_at.isoformat(),
@@ -96,7 +96,8 @@ def acquire_reports(engine, manifest_path, artifact_root, check_only=False):
         company_codes = {str(row[0]) for row in connection.execute(text('SELECT id FROM companies'))}
         reports = validate_manifest(manifest, company_codes)
         existing = connection.execute(text('''SELECT id,sha256,company_code,report_period,report_type,artifact_path
-            FROM ingestion_artifacts WHERE report_type='annual' AND report_period='2025FY' ''')).mappings().all()
+            FROM ingestion_artifacts WHERE report_type='annual' AND report_period=:period'''),
+                                      {'period': f"{manifest['report_year']}FY"}).mappings().all()
     if check_only:
         return {'planned': len(reports), 'downloaded': 0, 'existing': 0, 'check_only': True}
 

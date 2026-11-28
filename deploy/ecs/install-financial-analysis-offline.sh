@@ -16,6 +16,8 @@ for command in flock systemctl python3 sudo npm tar pg_dump nginx curl; do comma
 install -d -o root -g root -m 700 /run/lock/finsentinel-deploy
 exec 9>/run/lock/finsentinel-deploy/financial-analysis.lock
 flock -n 9 || { echo 'Another deployment is running.' >&2; exit 1; }
+exec 8>/run/lock/finsentinel-deploy/research-desk.lock
+flock -n 8 || { echo 'Another corpus/index deployment is running.' >&2; exit 1; }
 
 # Match the known ECS layout and reserve enough space for a source build and database backup.
 systemctl show "$service" -p ExecStart --value | grep -Fq "$live/standalone/server.js"
@@ -36,10 +38,15 @@ required_kib="$((3145728 + database_mib * 1024))"
 }
 available_mem="$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)"
 [[ "$available_mem" -ge 716800 ]] || { echo 'Less than 700 MiB available memory.' >&2; exit 1; }
+encoder_release="$(systemctl show finsentinel-query-encoder -p WorkingDirectory --value)"
+encoder_python="$encoder_release/encoder-venv/bin/python"
+model_dir="$encoder_release/model"
+[[ "$encoder_release" == /opt/finsentinel-releases/* && -x "$encoder_python" && -f "$model_dir/manifest.json" ]]
 
 release="$(mktemp -d /opt/finsentinel-releases/financial-analysis-XXXXXXXX)"
 chmod 755 "$release"
-readonly source_manifest="$release/data/manifests/financial-analysis-2025-source-manifest.json"
+readonly source_manifest_2024="$release/data/manifests/financial-analysis-2024-source-manifest.json"
+readonly source_manifest_2025="$release/data/manifests/financial-analysis-2025-source-manifest.json"
 printf '%s\n' "$revision" >"$release/SOURCE_REVISION"
 python3 - "$package_root" "$release" <<'PY'
 import hashlib, json, shutil, sys
@@ -61,7 +68,7 @@ for name, expected in manifest.items():
 print(f'PASS package manifest: {len(manifest)} files')
 PY
 
-[[ -f "$source_manifest" ]]
+[[ -f "$source_manifest_2024" && -f "$source_manifest_2025" ]]
 mkdir -p "$release/data/verified-financials"
 chown -R finsentinel:finsentinel "$release"
 
@@ -98,17 +105,99 @@ sudo -u postgres pg_dump -Fc -d finsentinel >"$release/backup/database.dump"
 chmod 600 "$release/backup/database.dump"
 [[ -s "$release/backup/database.dump" ]]
 
-# Pin and acquire one official 2025 annual report for every company in the live catalog.
+# Pin and acquire both official annual-report years for every company.
+for year in 2024 2025; do
+  manifest_var="source_manifest_$year"
+  manifest="${!manifest_var}"
+  sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
+    DATABASE_URL="$database_url" \
+    /opt/finsentinel/.venv/bin/python -m scripts.acquire_all_company_annual_reports \
+    --database-url "$database_url" --manifest "$manifest" \
+    --artifact-root "$artifact_root" --check-only | tee "$release/acquire-${year}-plan.json"
+  sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
+    DATABASE_URL="$database_url" \
+    /opt/finsentinel/.venv/bin/python -m scripts.acquire_all_company_annual_reports \
+    --database-url "$database_url" --manifest "$manifest" \
+    --artifact-root "$artifact_root" | tee "$release/acquire-${year}-result.json"
+done
+
+# Verify existing retrieval publications and schedule missing annual report indexes.
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
   DATABASE_URL="$database_url" \
-  /opt/finsentinel/.venv/bin/python -m scripts.acquire_all_company_annual_reports \
-  --database-url "$database_url" --manifest "$source_manifest" \
-  --artifact-root "$artifact_root" --check-only | tee "$release/acquire-plan.json"
-sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
-  DATABASE_URL="$database_url" \
-  /opt/finsentinel/.venv/bin/python -m scripts.acquire_all_company_annual_reports \
-  --database-url "$database_url" --manifest "$source_manifest" \
-  --artifact-root "$artifact_root" | tee "$release/acquire-result.json"
+  /opt/finsentinel/.venv/bin/python - "$artifact_root" >"$release/unindexed-artifacts.txt" <<'PY'
+import json, os, sys
+from sqlalchemy import create_engine, text
+from app.online_query import MODEL_ID
+from scripts.task9_index import load_chunks
+
+root = sys.argv[1]
+engine = create_engine(os.environ['DATABASE_URL'])
+try:
+    with engine.connect() as conn:
+        artifacts = conn.execute(text('''SELECT id FROM ingestion_artifacts
+            WHERE report_type='annual' AND report_period IN ('2024FY','2025FY') ORDER BY company_code,report_period,id''')).scalars().all()
+        rows = conn.execute(text('''SELECT provenance->>'document_id' AS document_id, chunk_id, provenance
+            FROM document_chunk_embeddings WHERE model=:model AND dimensions=512'''), {'model': MODEL_ID}).mappings().all()
+    indexed = {}
+    for row in rows:
+        indexed.setdefault(row['document_id'], {})[row['chunk_id']] = row['provenance']
+    missing = []
+    for identity in artifacts:
+        chunks = load_chunks(engine, identity, root)
+        existing = indexed.get(identity, {})
+        expected = {item['chunk_id']: item for item in chunks}
+        if existing:
+            normalized = {key: value if isinstance(value, dict) else json.loads(value)
+                          for key, value in existing.items()}
+            if normalized != expected:
+                raise SystemExit(f'Existing index is partial or conflicts with source PDF: {identity}')
+        else:
+            missing.append(identity)
+    print('\n'.join(missing))
+    print(f'PASS annual index inventory: reports={len(artifacts)} indexed={len(artifacts)-len(missing)} missing={len(missing)}', file=sys.stderr)
+finally:
+    engine.dispose()
+PY
+
+mapfile -t unindexed_artifacts <"$release/unindexed-artifacts.txt"
+encoder_stopped=0
+restore_encoder() {
+  if [[ "$encoder_stopped" -eq 1 ]]; then
+    set +e
+    systemctl start finsentinel-query-encoder
+    curl --noproxy '*' --fail --silent --show-error --max-time 10 \
+      --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/health
+    encoder_stopped=0
+  fi
+  return 0
+}
+trap restore_encoder EXIT
+if [[ "${#unindexed_artifacts[@]}" -gt 0 ]]; then
+  encoder_stopped=1
+  systemctl stop finsentinel-query-encoder
+  for artifact in "${unindexed_artifacts[@]}"; do
+    report="$release/index-$artifact.json"
+    sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
+      DATABASE_URL="$database_url" \
+      /opt/finsentinel/.venv/bin/python -m scripts.task9_index \
+      --artifact-id "$artifact" --artifact-root "$artifact_root" \
+      --encoder-python "$encoder_python" --model-dir "$model_dir" --output "$report"
+    python3 - "$report" <<'PY'
+import json,sys
+result=json.load(open(sys.argv[1],encoding='utf-8'))
+if result.get('total',0)<=0 or result.get('inserted')!=result['total']:
+    raise SystemExit(f'Unexpected index publication result: {result}')
+print(f"PASS indexed report: chunks={result['total']}")
+PY
+  done
+  systemctl start finsentinel-query-encoder
+  curl --noproxy '*' --fail --silent --show-error --max-time 10 \
+    --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/health
+  encoder_stopped=0
+else
+  echo 'PASS annual indexes already match every source PDF'
+fi
+trap - EXIT INT TERM
 
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
   DATABASE_URL="$database_url" \
@@ -222,7 +311,7 @@ print('PASS import coverage: documents=' + str(result['documents']) + '; metrics
 PY
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
   DATABASE_URL="$database_url" \
-  FINANCIAL_SOURCE_MANIFEST="$source_manifest" \
+  FINANCIAL_SOURCE_MANIFEST="$source_manifest_2025" \
   DATA_MODE=real_corpus \
   /opt/finsentinel/.venv/bin/python - <<'PY'
 import os
