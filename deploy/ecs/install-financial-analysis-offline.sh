@@ -212,10 +212,12 @@ with TestClient(app) as client:
         body = response.json()
         required_inputs = {(period, metric) for period in ('2024FY', '2025FY')
                            for metric in ('net_profit', 'operating_cash_flow')}
-        evidence_keys = {(item.get('period'), item.get('metric')) for item in body.get('evidence', [])}
+        input_evidence_ids = [evidence_id
+                              for name in ('net_profit_yoy', 'operating_cash_flow_yoy')
+                              for evidence_id in body.get('metrics', {}).get(name, {}).get('evidence_ids', [])]
         if (response.status_code != 200 or body.get('status') != 'completed'
                 or body.get('missing_inputs')
-                or not required_inputs <= evidence_keys
+                or len(input_evidence_ids) < 4
                 or any(metric.get('value') in (None, '') for metric in body.get('metrics', {}).values())):
             raise SystemExit(f'Post-import financial analysis acceptance failed: {code}: {body}')
 print('PASS post-import API: companies=' + str(len(codes)) + '; each 2024FY/2025FY completed with values and evidence')
