@@ -201,9 +201,12 @@ def extract_report(row, artifact_root, company_name):
         selected = None
         pages_text = [page.get_text() for page in document]
         for index, page_text in enumerate(pages_text):
-            extracted = extract_page(page_text, year)
+            combined_text = page_text
+            if index + 1 < len(pages_text):
+                combined_text += "\n" + pages_text[index + 1]
+            extracted = extract_page(combined_text, year)
             if extracted:
-                selected = (index + 1, page_text, extracted, pages_text)
+                selected = (index + 1, combined_text, extracted, pages_text)
                 break
         if not selected:
             by_metric = {}
@@ -224,7 +227,11 @@ def extract_report(row, artifact_root, company_name):
         span_index_by_period = {period: index for index, period in enumerate(extracted['periods'])}
         metric_page_by_key = {
             (metric_name, period): next((offset + 1 for offset, text in enumerate(all_pages)
-                                         if compact(item['excerpt']) in compact(text)), page_number)
+                                         if compact(item['excerpt']) in compact(text)),
+                                        next((offset + 1 for offset, text in enumerate(all_pages)
+                                              if compact(item['excerpt']) in compact(text + ("\n" + all_pages[offset + 1]
+                                                                                           if offset + 1 < len(all_pages) else ""))),
+                                             page_number))
             for metric_name, by_period in extracted['metrics'].items()
             for period, item in by_period.items()
         }
