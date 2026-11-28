@@ -81,6 +81,13 @@ if not store.get('companies', '000725'):
     print('PASS company catalog: added 000725 京东方A')
 else:
     print('PASS company catalog: 000725 already present')
+if not store.get('companies', '000100'):
+    store.put('companies', {
+        'id': '000100', 'code': '000100', 'name': 'TCL科技',
+        'industry': '电子制造', 'exchange': 'SZ', 'data_mode': 'real_corpus'})
+    print('PASS company catalog: added 000100 TCL科技')
+else:
+    print('PASS company catalog: 000100 already present')
 store.close()
 PY
 install -d -o finsentinel -g finsentinel -m 750 /var/lib/finsentinel/npm-cache

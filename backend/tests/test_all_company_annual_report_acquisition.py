@@ -18,7 +18,8 @@ def test_source_manifest_covers_each_company_with_one_official_2025_annual_repor
 
     reports = validate_manifest(manifest, company_codes)
 
-    assert len(reports) == 26
+    assert len(reports) == 27
+    assert '000100' in company_codes
     assert '000725' in company_codes
     assert all(report['report_period'] == '2025FY' for report in reports)
     assert all('摘要' not in report['title'] for report in reports)

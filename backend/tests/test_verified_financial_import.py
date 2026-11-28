@@ -154,6 +154,8 @@ def test_offline_installer_adds_company_present_in_audited_source_manifest():
     script = (root / 'deploy/ecs/install-financial-analysis-offline.sh').read_text(encoding='utf-8')
     assert "store.get('companies', '000725')" in script
     assert "京东方A" in script
+    assert "store.get('companies', '000100')" in script
+    assert "TCL科技" in script
     assert "len(body.get('evidence', [])) < 4" not in script
 
 
