@@ -322,6 +322,22 @@ app = create_app(database_url=os.environ['DATABASE_URL'])
 manifest = json.loads(open(os.environ['FINANCIAL_SOURCE_MANIFEST'], encoding='utf-8').read())
 codes = [item['company_code'] for item in manifest['items']]
 with TestClient(app) as client:
+    catalog_response = client.get('/api/v1/evidence/scopes')
+    if catalog_response.status_code != 200:
+        raise SystemExit(f'Annual report retrieval catalog unavailable: {catalog_response.text}')
+    catalog = catalog_response.json()
+    scopes = {(item['company_code'], item['period']): item for item in catalog.get('items', [])}
+    for code in codes:
+        for period in ('2024FY', '2025FY'):
+            scope = scopes.get((code, period))
+            if not scope or not scope.get('documents') or scope.get('chunk_count', 0) <= 0:
+                raise SystemExit(f'Annual report retrieval scope missing: {code} {period}')
+            response = client.post('/api/v1/evidence/search/text', json={
+                'query': '经营活动产生的现金流量净额', 'company_code': code,
+                'period': period, 'top_k': 5})
+            if (response.status_code != 200 or response.json().get('answer_status') != 'candidates_only'
+                    or not response.json().get('items')):
+                raise SystemExit(f'Annual report retrieval query failed: {code} {period}: {response.text}')
     for code in codes:
         response = client.get(f'/api/v1/companies/{code}/financial-analysis?from_period=2024FY&to_period=2025FY')
         body = response.json()
@@ -335,6 +351,7 @@ with TestClient(app) as client:
                 or len(input_evidence_ids) < 4
                 or any(metric.get('value') in (None, '') for metric in body.get('metrics', {}).values())):
             raise SystemExit(f'Post-import financial analysis acceptance failed: {code}: {body}')
+print('PASS annual report retrieval: companies=' + str(len(codes)) + '; 2024FY/2025FY scopes and searches passed')
 print('PASS post-import API: companies=' + str(len(codes)) + '; each 2024FY/2025FY completed with values and evidence')
 PY
 
