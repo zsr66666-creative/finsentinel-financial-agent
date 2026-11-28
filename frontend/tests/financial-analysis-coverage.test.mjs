@@ -32,3 +32,11 @@ test('auditable analysis stays hidden until the user submits a year range', () =
   assert.match(source, /setRequest\(\{ from: fromPeriod, to: toPeriod \}\)/);
   assert.match(source, /if \(!request\) return;/);
 });
+
+test('auditable analysis request has a bounded wait and visible timeout state', () => {
+  const source = readFileSync(new URL('../src/components/financial-analysis-panel.tsx', import.meta.url), 'utf8');
+
+  assert.match(source, /setTimeout\(\(\) => \{ timedOut = true; controller\.abort\(\); \}, 20000\)/);
+  assert.match(source, /请求超过 20 秒仍未完成，请检查网络或稍后重试。/);
+  assert.match(source, /finally \{\s*clearTimeout\(timer\)/);
+});

@@ -406,7 +406,7 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
                     'reason':'synthetic demo data cannot support a real financial conclusion',
                     'missing_inputs':[{'period':period,'metric':metric,'reason':'synthetic_demo_only'}
                                       for period in periods for metric in required_metrics]}
-        if company.get('data_mode') == 'real_pdf_candidates':
+        if company.get('data_mode') == 'real_pdf_candidates' and not has_real_financial_source:
             return {'status': 'needs_review', 'classification': '无法判断',
                     'reason': '缺少已核验的财务输入', 'charts': [], 'metrics': {},
                     'evidence': [], 'company_id': company_id,

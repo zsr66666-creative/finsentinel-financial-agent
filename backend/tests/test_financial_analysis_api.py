@@ -268,6 +268,24 @@ def test_indexed_candidate_without_verified_company_row_returns_needs_review():
     assert result['charts'] == []
     assert result['evidence'] == []
 
+
+def test_indexed_candidate_still_calculates_when_verified_financial_rows_are_present():
+    app = create_app(database_url='sqlite://', data_mode='empty')
+    store = app.state.store
+    store.put('companies', {'id':'000157','code':'000157','name':'中联重科',
+                            'data_mode':'real_pdf_candidates'})
+    _add_source_verified_period(store, '000157', '2023FY', 100, 90, 20)
+    _add_source_verified_period(store, '000157', '2024FY', 120, 80, 30)
+
+    response = TestClient(app).get(
+        '/api/v1/companies/000157/financial-analysis?from_period=2023FY&to_period=2024FY')
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result['status'] == 'completed'
+    assert result['metrics']['net_profit_yoy']['value'] == '20.0'
+    assert len(result['evidence']) == 4
+
 def test_source_verified_evidence_accepts_pdf_line_wrapping_after_import_normalization():
     app = create_app(database_url='sqlite://', data_mode='empty')
     store = app.state.store

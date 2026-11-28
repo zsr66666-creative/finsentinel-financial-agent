@@ -40,6 +40,40 @@ def test_legacy_scope_is_fragments_not_full_report():
     assert document['coverage_kind'] == 'indexed_fragments' and document['total_pages'] is None
 
 
+def test_catalog_uses_company_record_name_when_report_identity_map_lacks_company():
+    app = create_app(database_url='sqlite:///:memory:', data_mode='empty')
+    app.state.store.put('companies', {'id':'000157','code':'000157','name':'中联重科',
+                                      'industry':'工程机械','market':'SZSE','data_mode':'real_corpus'})
+    with app.state.store.engine.begin() as conn:
+        conn.exec_driver_sql('CREATE TABLE document_chunk_embeddings (model TEXT, dimensions INTEGER, provenance TEXT)')
+        conn.exec_driver_sql(
+            'INSERT INTO document_chunk_embeddings VALUES (?, 512, ?)',
+            (MODEL_ID, json.dumps({'company_code':'000157','period':'2024FY','document_id':'doc',
+                                   'document_sha256':'a'*64,'page':2,'text':'候选年报文本'})))
+
+    scope = list_scopes(app.state.store.engine)['items'][0]
+
+    assert scope['company_name'] == '中联重科'
+    assert scope['industry'] == '工程机械'
+
+
+def test_catalog_does_not_replace_known_company_name_with_code_placeholder():
+    app = create_app(database_url='sqlite:///:memory:', data_mode='empty')
+    app.state.store.put('companies', {'id':'000157','code':'000157','name':'000157',
+                                      'industry':'待标注','data_mode':'real_corpus'})
+    with app.state.store.engine.begin() as conn:
+        conn.exec_driver_sql('CREATE TABLE document_chunk_embeddings (model TEXT, dimensions INTEGER, provenance TEXT)')
+        conn.exec_driver_sql(
+            'INSERT INTO document_chunk_embeddings VALUES (?, 512, ?)',
+            (MODEL_ID, json.dumps({'company_code':'000157','period':'2024FY','document_id':'doc',
+                                   'document_sha256':'a'*64,'page':2,'text':'候选年报文本'})))
+
+    scope = list_scopes(app.state.store.engine)['items'][0]
+
+    assert scope['company_name'] == '中联重科'
+    assert scope['industry'] == '工程机械'
+
+
 def test_scope_api_empty_and_sanitized_failure(monkeypatch):
     client = TestClient(create_app(database_url='sqlite:///:memory:'))
     response = client.get('/api/v1/evidence/scopes')

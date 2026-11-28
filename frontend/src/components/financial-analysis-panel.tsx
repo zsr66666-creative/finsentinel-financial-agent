@@ -90,21 +90,26 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();
+    let active = true;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
     async function run(from: string, to: string) {
       try {
         const query = new URLSearchParams({ from_period: from, to_period: to });
         const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });
-        if (!response.ok) throw new Error(response.status === 401 ? '登录会话已失效，请重新登录后再计算。' : response.status === 422 ? '年度范围无效，请选择起始年度早于截止年度。' : `财务分析接口返回 ${response.status}`);
+        if (!response.ok) throw new Error(response.status === 401 ? '登录会话已失效，请重新登录后再计算。' : response.status === 422 ? '年度范围无效，请选择起始年度早于截止年度。' : response.status >= 500 ? `分析服务暂时不可用（${response.status}），请稍后重试。` : `财务分析接口返回 ${response.status}`);
         const data = normalizeFinancialAnalysis(await response.json());
         if (!controller.signal.aborted) { setResponseState(`接口已返回：${data.status}`); setResult(data); }
       } catch (failure) {
-        if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : '财务分析失败');
+        if (active && timedOut) setError('请求超过 20 秒仍未完成，请检查网络或稍后重试。');
+        else if (active && !controller.signal.aborted) setError(failure instanceof Error ? failure.message : '财务分析失败');
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        clearTimeout(timer);
+        if (active) setLoading(false);
       }
     }
     void run(request.from, request.to);
-    return () => controller.abort();
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [companyId, request]);
 
   return <section className="financial-analysis-panel" aria-busy={loading}>
@@ -122,6 +127,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
         }}>{loading ? '计算中…' : '运行可审计分析'}</button>
       </div>
       {error && <p className="portal-state error" role="alert">{error}</p>}
+      {loading && <p className="portal-state" role="status">正在校验所选年度的财务输入与年报证据，请稍候…</p>}
       {!error && responseState && <p className="portal-state" role="status">{responseState}</p>}
     </div>
     {result && <>
