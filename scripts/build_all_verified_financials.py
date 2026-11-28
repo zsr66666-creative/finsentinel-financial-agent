@@ -113,8 +113,10 @@ def extract_page(page_text, expected_year):
         rows[metric] = found
 
     row_prefixes = tuple(label[:8] for label in (*NET_PROFIT_LABELS, CASH_FLOW_LABEL))
-    first_row = min(i for i, line in enumerate(lines[title_index + 1:], title_index + 1)
-                    if any(prefix in compact(line) for prefix in row_prefixes))
+    first_row = next((i for i, line in enumerate(lines[title_index + 1:], title_index + 1)
+                      if any(prefix in compact(line) for prefix in row_prefixes)), None)
+    if first_row is None:
+        return None
     header = '\n'.join(lines[title_index + 1:first_row])
     years = list(dict.fromkeys(int(value) for value in YEAR_TOKEN.findall(header)))
     if years[:2] != [expected_year, expected_year - 1]:

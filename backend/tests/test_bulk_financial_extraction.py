@@ -129,6 +129,24 @@ def test_rejects_missing_table_title_unit_or_adjacent_year_columns():
     assert extract_page(base.replace('主要会计数据和财务指标', '公司简介'), 2025) is None
 
 
+def test_unrecognized_split_metric_label_returns_none_instead_of_raising():
+    page = '''主要会计数据和财务指标
+2025 年
+2024 年
+单位：元
+归属于上
+市公司股东的净利润
+125
+100
+经营活动产生
+的现金流量净额
+88
+80
+'''
+
+    assert extract_page(page, 2025) is None
+
+
 def test_annual_report_comparative_columns_get_period_scoped_evidence(tmp_path, monkeypatch):
     page_text = '''主要会计数据和财务指标
 项目
