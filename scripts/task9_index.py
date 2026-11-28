@@ -33,7 +33,8 @@ def load_chunks(engine, artifact_id, artifact_root):
     with engine.connect() as conn:
         artifact = conn.execute(text('SELECT * FROM ingestion_artifacts WHERE id=:id'), {'id': artifact_id}).mappings().one()
     path = Path(artifact['artifact_path']).resolve(strict=True)
-    if not path.is_relative_to(root / 'parsed'):
+    allowed_parsed_roots = (root / 'parsed', root / 'documents')
+    if not any(path.is_relative_to(candidate) for candidate in allowed_parsed_roots):
         raise ValueError('parsed artifact escapes ingestion root')
     parsed = json.loads(path.read_text(encoding='utf-8'))
     blob = (root / 'blobs' / (artifact['sha256'] + '.pdf')).resolve(strict=True)
