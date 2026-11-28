@@ -3,6 +3,8 @@
 from decimal import Decimal, InvalidOperation
 import re
 
+SOURCE_VALIDATION = 'pdf_hash_table_unit_period_page_text'
+
 
 def _decimal(value):
     try:
@@ -56,8 +58,12 @@ def _validate_input(record, metric):
         raise ValueError(f'{metric} input missing: {", ".join(missing)}')
     if record['metric'] != metric:
         raise ValueError(f'expected {metric}, got {record["metric"]}')
-    if record['extraction_status'] != 'human_verified':
-        raise ValueError(f'{metric} input is not human_verified')
+    if record['extraction_status'] not in ('human_verified', 'source_verified'):
+        raise ValueError(f'{metric} input is not source verified')
+    if record['extraction_status'] == 'source_verified' and record.get('source_validation') != SOURCE_VALIDATION:
+        raise ValueError(f'{metric} input lacks the source verification contract')
+    if record['unit'] != 'CNY' or record['statement_scope'] != 'consolidated':
+        raise ValueError(f'{metric} input must be consolidated CNY')
     if not isinstance(record['page'], int) or record['page'] < 1:
         raise ValueError(f'{metric} input has invalid physical page')
     if not re.fullmatch(r'[0-9a-fA-F]{64}', str(record['document_sha256'])):
@@ -75,9 +81,17 @@ def _review(reason, inputs):
 
 
 def _evidence(inputs):
-    return [{key: item[key] for key in ('evidence_id', 'company_id', 'period', 'metric',
-                'document_sha256', 'page', 'excerpt', 'unit', 'statement_scope', 'source_url') if key in item}
-            for item in inputs]
+    evidence = []
+    for item in inputs:
+        row = {key: item[key] for key in ('evidence_id', 'company_id', 'period', 'metric',
+               'document_sha256', 'page', 'excerpt', 'unit', 'statement_scope', 'source_url',
+               'extraction_status', 'source_validation') if key in item}
+        if item.get('extraction_status') == 'source_verified':
+            row['verification_label'] = '来源校验（自动）'
+        elif item.get('extraction_status') == 'human_verified':
+            row['verification_label'] = '人工核验'
+        evidence.append(row)
+    return evidence
 
 
 def _derived(value, formula, inputs, unit):

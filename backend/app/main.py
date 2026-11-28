@@ -25,7 +25,7 @@ from app.financial_calculations import (
     calc_inventory_turnover,
     calc_receivables_turnover,
 )
-from app.financial_analysis import analyze_pair, calc_verified_cash_profit_ratio
+from app.financial_analysis import SOURCE_VALIDATION, analyze_pair, calc_verified_cash_profit_ratio
 from app.risk_rules import evaluate_event_rule, evaluate_rules
 from app.retrieval import search_chunks
 from app.evaluation import recall_at_k
@@ -385,24 +385,43 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
             raise HTTPException(422, 'periods must use YYYYFY format') from exc
         if f'{first}FY' != from_period or f'{last}FY' != to_period or not first < last or last - first > 10:
             raise HTTPException(422, 'periods must be an ordered YYYYFY range spanning at most 10 years')
-        if company.get('data_mode') in ('synthetic', 'synthetic_demo', 'demo'):
+        periods = [f'{year}FY' for year in range(first, last + 1)]
+        required_metrics = ('net_profit', 'operating_cash_flow')
+        has_real_financial_source = any(
+            item.get('company_id') == company_id
+            and item.get('period') in {f'{year}FY' for year in range(first, last + 1)}
+            and item.get('data_mode') not in ('synthetic', 'synthetic_demo', 'demo')
+            and item.get('extraction_status') in ('human_verified', 'source_verified')
+            for item in store.all('financial_metrics'))
+        if company.get('data_mode') in ('synthetic', 'synthetic_demo', 'demo') and not has_real_financial_source:
             result = analyze_pair({}, {}, {}, {})
             return {**result, 'company_id':company_id, 'company_name':company['name'],
                     'from_period':from_period, 'to_period':to_period,
-                    'reason':'synthetic demo data cannot support a real financial conclusion'}
+                    'reason':'synthetic demo data cannot support a real financial conclusion',
+                    'missing_inputs':[{'period':period,'metric':metric,'reason':'synthetic_demo_only'}
+                                      for period in periods for metric in required_metrics]}
         if company.get('data_mode') == 'real_pdf_candidates':
             return {'status': 'needs_review', 'classification': '无法判断',
                     'reason': '缺少已核验的财务输入', 'charts': [], 'metrics': {},
                     'evidence': [], 'company_id': company_id,
                     'company_name': company['name'], 'from_period': from_period,
-                    'to_period': to_period}
+                    'to_period': to_period,
+                    'missing_inputs':[{'period':period,'metric':metric,'reason':'real_source_not_imported'}
+                                      for period in periods for metric in required_metrics]}
 
+        records_cache = {}
+        record_counts = {}
         def record(metric, period):
+            key = (metric, period)
+            if key in records_cache:
+                return records_cache[key]
             rows = [item for item in store.all('financial_metrics') if item.get('company_id') == company_id
                     and item.get('metric') == metric and item.get('period') == period
                     and item.get('data_mode') not in ('synthetic', 'synthetic_demo', 'demo')]
+            record_counts[key] = len(rows)
             if len(rows) != 1:
-                return {}
+                records_cache[key] = {}
+                return records_cache[key]
             item = rows[0]; evidence_id = item.get('evidence_id') or ((item.get('source_ids') or [None])[0])
             evidence = store.get('evidence_spans', evidence_id) if evidence_id else None
             filing = store.get('filings', item.get('filing_id', '')) if item.get('filing_id') else None
@@ -418,9 +437,29 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
                     or (item.get('page') is not None and item.get('page') != evidence.get('page'))
                     or (item.get('excerpt') and item.get('excerpt') not in evidence.get('text', ''))):
                 result['evidence_id'] = None
+            records_cache[key] = result
             return result
 
-        periods = [f'{year}FY' for year in range(first, last + 1)]
+        def input_issue(metric, period):
+            item = record(metric, period)
+            if not item:
+                return 'ambiguous' if record_counts.get((metric, period), 0) > 1 else 'missing'
+            if not item.get('evidence_id'):
+                return 'evidence_mismatch'
+            if item.get('extraction_status') not in ('human_verified', 'source_verified'):
+                return 'not_source_verified'
+            if (item.get('extraction_status') == 'source_verified'
+                    and item.get('source_validation') != SOURCE_VALIDATION):
+                return 'source_validation_missing'
+            if any(item.get(field) in (None, '') for field in (
+                    'id', 'company_id', 'period', 'value', 'unit', 'statement_scope',
+                    'document_sha256', 'page', 'excerpt')):
+                return 'incomplete_source_record'
+            return None
+
+        missing_inputs = [{'period':period,'metric':metric,'reason':reason}
+                          for period in periods for metric in required_metrics
+                          if (reason := input_issue(metric, period)) is not None]
         pairs = [analyze_pair(record('net_profit', periods[i]), record('net_profit', periods[i + 1]),
                               record('operating_cash_flow', periods[i]), record('operating_cash_flow', periods[i + 1]))
                  for i in range(len(periods) - 1)]
@@ -446,7 +485,8 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
                 'classification':latest['classification'] if completed else '无法判断',
                 'reason':None if completed else 'range contains missing, unverified, inconsistent or invalid financial inputs',
                 'charts':charts, 'evidence':list(evidence.values()), 'company_id':company_id,
-                'company_name':company['name'], 'from_period':from_period, 'to_period':to_period}
+                'company_name':company['name'], 'from_period':from_period, 'to_period':to_period,
+                'missing_inputs':missing_inputs}
 
     @app.get('/api/v1/alerts')
     def alerts(company_id: str | None = None, status: str | None = None, severity: str | None = None):

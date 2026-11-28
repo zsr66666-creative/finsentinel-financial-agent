@@ -13,8 +13,9 @@ def package(output, revision='HEAD'):
     root = Path(__file__).resolve().parents[1]
     commit = subprocess.check_output(['git', 'rev-parse', revision + '^{commit}'], cwd=root, text=True).strip()
     paths = ['backend', 'frontend', 'scripts', 'deploy/ecs/install-financial-analysis-offline.sh',
-             'data/verified-financials/000157-2023-2024.jsonl', 'README.md',
-             'docs/financial-analysis-acceptance.md']
+             'data/manifests/financial-analysis-2025-source-manifest.json',
+             'data/verified-financials/000157-2023-2024.jsonl',
+             'README.md', 'docs/financial-analysis-acceptance.md']
     raw = subprocess.check_output(['git', 'archive', '--format=tar', commit, *paths], cwd=root)
     files = {}
     with tarfile.open(fileobj=io.BytesIO(raw)) as archive:

@@ -595,6 +595,11 @@ html[data-theme="dark"] .comparison-card > .panel-heading { background:none; }
 .financial-analysis-conclusion { display:grid; gap:8px; }
 .financial-analysis-conclusion > span { color:var(--muted); font-size:12px; }
 .financial-analysis-conclusion h2,.financial-analysis-conclusion p { margin:0; }
+.financial-analysis-missing-inputs { display:grid; gap:8px; }
+.financial-analysis-missing-inputs > p { margin:0; }
+.financial-analysis-missing-inputs ul { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.financial-analysis-missing-inputs li { display:flex; justify-content:space-between; gap:12px; padding:9px 11px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--panel); }
+.financial-analysis-missing-inputs li span { color:var(--muted); text-align:right; }
 .financial-calculation-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; margin-top:16px; }
 .financial-calculation { min-width:0; padding:16px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--panel-soft); }
 .financial-calculation header { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }

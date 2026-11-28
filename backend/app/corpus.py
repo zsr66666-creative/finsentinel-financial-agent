@@ -21,18 +21,21 @@ def load_corpus(store, path):
             spans = page.get('spans') or [{'start':0,'end':len(page.get('text','')),'text':page.get('text','')}]
             for idx, span in enumerate(spans):
                 eid = f'{filing_id}-p{page.get("page",0)}-s{idx}'
-                payload = {'id':eid,'company_id':company_id,'filing_id':filing_id,'document_type':doc.get('report_type','announcement'),'date':doc.get('published_at'),'period':doc.get('report_period'),'page':page.get('page',0),'paragraph':idx+1,'text':span.get('text',''),'source_url':doc.get('source_url'),'data_mode':'real_corpus'}
+                payload = {'id':eid,'company_id':company_id,'filing_id':filing_id,'document_type':doc.get('report_type','announcement'),'date':doc.get('published_at'),'period':span.get('period', doc.get('report_period')),'page':page.get('page',0),'paragraph':idx+1,'text':span.get('text',''),'source_url':doc.get('source_url'),'data_mode':'real_corpus'}
                 store.put('evidence_spans',payload)
                 store.put('document_chunks',{**payload,'chunk_index':idx})
         for idx, metric in enumerate(doc.get('metrics',[])):
             source_ids = metric.get('source_ids') or []
-            mid = f'{filing_id}-metric-{metric["metric"]}-{idx}'
+            mid = metric.get('id') or f'{filing_id}-metric-{metric["metric"]}-{idx}'
             store.put('financial_metrics', {'id':mid,'company_id':company_id,'filing_id':filing_id,
                 'metric':metric['metric'],'value':str(metric['value']),'unit':metric.get('unit',''),
                 'period':str(metric.get('period',doc.get('report_period'))),'source_ids':source_ids,
                 'statement_scope':metric.get('statement_scope'),'document_sha256':doc.get('sha256'),
                 'page':metric.get('page'),'excerpt':metric.get('excerpt'),
                 'extraction_status':metric.get('extraction_status','needs_review'),
+                'source_validation':metric.get('source_validation'),
+                'source_value':metric.get('source_value'),'source_unit':metric.get('source_unit'),
+                'source_column_year':metric.get('source_column_year'),
                 'evidence_id':source_ids[0] if len(source_ids)==1 else metric.get('evidence_id'),
                 'data_mode':'real_corpus'})
         count += 1

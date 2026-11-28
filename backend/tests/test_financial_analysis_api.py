@@ -1,7 +1,11 @@
+import json
+import hashlib
+
 from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.corpus import load_corpus
+from scripts.build_all_verified_financials import SOURCE_VALIDATION
 
 
 def _add_verified_period(store, code, period, net, cash, page):
@@ -22,6 +26,29 @@ def _add_verified_period(store, code, period, net, cash, page):
                     'evidence_id': eid, 'data_mode': 'real_corpus'})
 
 
+def _add_source_verified_period(store, code, period, net, cash, page):
+    digest = hashlib.sha256(f'{period}{code}'.encode()).hexdigest()
+    filing_id = f'{code}-{period}-source'
+    source_url = f'https://static.cninfo.com.cn/finalpage/2026-04-01/{code}000001.PDF'
+    store.put('filings', {'id': filing_id, 'company_id': code, 'version': digest,
+                          'source_url': source_url, 'data_mode': 'real_corpus'})
+    for metric, value, offset in [('net_profit', net, 0), ('operating_cash_flow', cash, 1)]:
+        evidence_id = f'{code}-{period}-{metric}-source'
+        excerpt = f'{metric} {value}'
+        store.put('evidence_spans', {'id': evidence_id, 'company_id': code, 'period': period,
+                    'page': page + offset, 'text': excerpt, 'filing_id': filing_id,
+                    'data_mode': 'real_corpus'})
+        store.put('financial_metrics', {'id': f'{code}-{period}-{metric}-source',
+                    'company_id': code, 'filing_id': filing_id, 'metric': metric,
+                    'value': str(value), 'unit': 'CNY', 'period': period, 'source_ids': [evidence_id],
+                    'statement_scope': 'consolidated', 'document_sha256': digest,
+                    'page': page + offset, 'excerpt': excerpt,
+                    'extraction_status': 'source_verified', 'source_validation': SOURCE_VALIDATION,
+                    'source_value': str(value), 'source_unit': '元',
+                    'source_column_year': int(period[:-2]), 'evidence_id': evidence_id,
+                    'data_mode': 'real_corpus'})
+
+
 def test_analysis_endpoint_returns_auditable_formula_and_chart_values():
     app = create_app(database_url='sqlite://', data_mode='empty')
     store = app.state.store
@@ -37,6 +64,104 @@ def test_analysis_endpoint_returns_auditable_formula_and_chart_values():
     assert result['charts'][0]['series'][1]['value'] == '-20.0'
     assert {item['page'] for item in result['evidence']} == {20, 21, 30, 31}
     assert all(item['source_url'].startswith('https://reports.example.test/') for item in result['evidence'])
+
+
+def test_source_verified_reports_calculate_for_a_company_seeded_as_demo():
+    app = create_app(database_url='sqlite://', data_mode='empty')
+    store = app.state.store
+    store.put('companies', {'id': '002055', 'code': '002055', 'name': '得润电子', 'data_mode': 'synthetic_demo'})
+    _add_source_verified_period(store, '002055', '2024FY', 100, 110, 20)
+    _add_source_verified_period(store, '002055', '2025FY', 125, 88, 30)
+
+    response = TestClient(app).get('/api/v1/companies/002055/financial-analysis?from_period=2024FY&to_period=2025FY')
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result['status'] == 'completed'
+    assert result['metrics']['net_profit_yoy']['value'] == '25.00'
+    assert all(item['verification_label'] == '来源校验（自动）' for item in result['evidence'])
+
+
+def test_comparative_year_inputs_keep_their_own_period_scoped_evidence(tmp_path):
+    app = create_app(database_url='sqlite://', data_mode='empty')
+    store = app.state.store
+    code = '002055'
+    document_id = 'source-verified-2025-filing'
+    digest = hashlib.sha256(b'official annual report').hexdigest()
+    source_url = 'https://static.cninfo.com.cn/finalpage/2026-04-29/1225244264.PDF'
+    page_text = '主要会计数据和财务指标\n归属于上市公司股东的净利润\n经营活动产生的现金流量净额'
+    spans = [
+        {'period': '2025FY', 'text': page_text},
+        {'period': '2024FY', 'text': page_text},
+    ]
+    metrics = []
+    values = {
+        ('net_profit', '2024FY'): '100.00',
+        ('net_profit', '2025FY'): '125.00',
+        ('operating_cash_flow', '2024FY'): '80.00',
+        ('operating_cash_flow', '2025FY'): '88.00',
+    }
+    for (metric, period), value in values.items():
+        span_index = 0 if period == '2025FY' else 1
+        metrics.append({
+            'id': f'{document_id}-metric-{metric}-{period}',
+            'metric': metric,
+            'value': value,
+            'source_value': value,
+            'source_unit': '元',
+            'source_column_year': int(period[:-2]),
+            'period': period,
+            'unit': 'CNY',
+            'statement_scope': 'consolidated',
+            'page': 167,
+            'excerpt': page_text,
+            'extraction_status': 'source_verified',
+            'source_validation': SOURCE_VALIDATION,
+            'source_ids': [f'{document_id}-p167-s{span_index}'],
+        })
+    corpus = tmp_path / 'annual-report.jsonl'
+    corpus.write_text(json.dumps({
+        'id': document_id,
+        'company_code': code,
+        'company_name': '得润电子',
+        'report_period': '2025FY',
+        'report_type': 'annual',
+        'source_url': source_url,
+        'sha256': digest,
+        'published_at': '2026-04-29',
+        'pages': [{'page': 167, 'spans': spans}],
+        'metrics': metrics,
+    }, ensure_ascii=False) + '\n', encoding='utf-8')
+
+    load_corpus(store, corpus)
+    response = TestClient(app).get(
+        f'/api/v1/companies/{code}/financial-analysis?from_period=2024FY&to_period=2025FY')
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result['status'] == 'completed'
+    assert result['metrics']['net_profit_yoy']['value'] == '25.00'
+    assert all(item['period'] in ('2024FY', '2025FY') for item in result['evidence'])
+    assert {item['verification_label'] for item in result['evidence']} == {'来源校验（自动）'}
+
+
+def test_missing_inputs_are_reported_by_period_and_metric():
+    app = create_app(database_url='sqlite://', data_mode='empty')
+    app.state.store.put('companies', {
+        'id': '002055', 'code': '002055', 'name': '得润电子', 'data_mode': 'real_corpus'})
+
+    response = TestClient(app).get(
+        '/api/v1/companies/002055/financial-analysis?from_period=2024FY&to_period=2025FY')
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result['status'] == 'needs_review'
+    assert result['missing_inputs'] == [
+        {'period': '2024FY', 'metric': 'net_profit', 'reason': 'missing'},
+        {'period': '2024FY', 'metric': 'operating_cash_flow', 'reason': 'missing'},
+        {'period': '2025FY', 'metric': 'net_profit', 'reason': 'missing'},
+        {'period': '2025FY', 'metric': 'operating_cash_flow', 'reason': 'missing'},
+    ]
 
 
 def test_agent_run_uses_financial_analysis_tool_for_cash_profit_question():

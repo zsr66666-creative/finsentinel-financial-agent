@@ -9,7 +9,17 @@ import { metricLabel } from './financial-metric-sources';
 
 type Row = Record<string, any>;
 
-const periods = Array.from({ length: 11 }, (_, i) => `${2026 - i}FY`);
+const periods = ['2024FY', '2025FY'];
+const missingInputReason: Record<string, string> = {
+  missing: '来源指标尚未导入',
+  ambiguous: '存在多条来源记录，需先消除冲突',
+  evidence_mismatch: 'PDF、页码或原文证据绑定不一致',
+  not_source_verified: '指标尚未通过来源校验',
+  source_validation_missing: '自动校验记录不完整',
+  synthetic_demo_only: '当前只有演示数据',
+  real_source_not_imported: '尚无已核验财务输入：年报来源已登记，结构化指标尚未导入',
+  incomplete_source_record: '来源证据字段不完整',
+};
 
 function pointNumber(value: unknown) {
   if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
@@ -69,13 +79,13 @@ function Calculation({ name, metric, evidence, inputs }: { name: string; metric:
 }
 
 export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: string; inputs: Row[] }) {
-  const [fromPeriod, setFromPeriod] = useState('2023FY');
-  const [toPeriod, setToPeriod] = useState('2024FY');
+  const [fromPeriod, setFromPeriod] = useState('2024FY');
+  const [toPeriod, setToPeriod] = useState('2025FY');
   const [result, setResult] = useState<ReturnType<typeof normalizeFinancialAnalysis> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [responseState, setResponseState] = useState('');
-  const [request, setRequest] = useState<{ from: string; to: string } | null>({ from: '2023FY', to: '2024FY' });
+  const [request, setRequest] = useState<{ from: string; to: string } | null>({ from: '2024FY', to: '2025FY' });
 
   useEffect(() => {
     if (!request) return;
@@ -99,7 +109,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
 
   return <section className="financial-analysis-panel" aria-busy={loading}>
     <div className="panel comparison-card">
-      <div className="panel-heading"><div><h2>现金流与净利润背离分析</h2><p>使用已人工核验、口径一致的年报数据。</p></div></div>
+      <div className="panel-heading"><div><h2>现金流与净利润背离分析</h2><p>当前覆盖 2024FY 与 2025FY。来源按 PDF 哈希、报表项目、年度列、单位、物理页码和原文自动交叉校验；这不代表人工复核。结果标记为“来源校验（自动）”。</p></div></div>
       <div className="financial-analysis-controls">
         <label>起始年度<select disabled={loading} value={fromPeriod} onChange={event => setFromPeriod(event.target.value)}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
         <label>截止年度<select disabled={loading} value={toPeriod} onChange={event => setToPeriod(event.target.value)}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
@@ -114,7 +124,13 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
       <section className={`panel padded financial-analysis-conclusion ${result.status === 'completed' ? 'verified' : 'review'}`}>
         <span>{result.from_period} – {result.to_period} · {result.status === 'completed' ? '分析结论' : '需人工复核'}</span>
         <h2>{result.classification}</h2>
-        {result.status !== 'completed' && <p>{result.reason === '缺少已核验的财务输入' ? '尚无已核验财务输入，当前无法计算。请先完成人工核验。' : '所选年度没有完整的已核验数据，当前无法计算。请缩小年度范围或先完成人工核验。'}</p>}
+        {result.status !== 'completed' && (result.missing_inputs.length ? <div className="financial-analysis-missing-inputs">
+          <p>以下输入尚不能用于可审计计算：</p>
+          <ul>{(result.missing_inputs as Row[]).map((item, index) => <li key={`${item.period}-${item.metric}-${index}`}>
+            <strong>{item.period} · {metricLabel(item.metric)}</strong>
+            <span>{missingInputReason[item.reason] ?? '需要检查来源和证据绑定'}</span>
+          </li>)}</ul>
+        </div> : <p>所选年度的数据或来源证据不完整，当前无法计算。请检查来源证据详情。</p>)}
       </section>
       {result.charts.length > 0 && <div className="financial-analysis-chart-grid">
         {result.charts.map((chart: Row) => <Chart chart={chart} toPeriod={result.to_period ?? ''} key={chart.id} />)}
@@ -130,7 +146,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
         <ul className="financial-source-list">{result.evidence.map((item: Row) => {
           const href = reportPdf(item.source_url, item.page);
           return <li key={item.evidence_id}>
-            <div><strong>{metricLabel(item.metric)}</strong><small>{item.period} · PDF 第 {item.page ?? '—'} 页</small></div>
+            <div><strong>{metricLabel(item.metric)}</strong><small>{item.period} · PDF 第 {item.page ?? '—'} 页</small><small>{item.verification_label ?? (item.extraction_status === 'source_verified' ? '来源校验（自动）' : '来源待核验')}</small></div>
             {href ? <a className="secondary-button" href={href} target="_blank" rel="noreferrer">打开年报 PDF ↗</a> : <small>暂无 PDF 链接</small>}
           </li>;
         })}</ul>

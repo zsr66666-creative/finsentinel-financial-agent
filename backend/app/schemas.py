@@ -88,7 +88,7 @@ class FinancialInput(StrictModel):
     document_sha256: str = Field(pattern=r'^[0-9a-fA-F]{64}$')
     page: int = Field(ge=1)
     excerpt: str = Field(min_length=1)
-    extraction_status: Literal['machine_extracted', 'human_verified', 'needs_review']
+    extraction_status: Literal['machine_extracted', 'source_verified', 'human_verified', 'needs_review']
     evidence_id: str = Field(min_length=1)
 
 

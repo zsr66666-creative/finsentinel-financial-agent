@@ -3,6 +3,7 @@ from decimal import Decimal
 import pytest
 
 from app.financial_analysis import analyze_pair, calc_cash_profit_ratio, calc_yoy, classify_divergence
+from scripts.build_all_verified_financials import SOURCE_VALIDATION
 
 
 def verified(metric, value, period, evidence_id, page):
@@ -50,6 +51,32 @@ def test_analysis_binds_inputs_to_evidence_pages():
     assert Decimal(result['metrics']['operating_cash_flow_yoy']['value']) == Decimal('-20')
     assert {item['page'] for item in result['evidence']} == {80, 82, 91, 93}
     assert result['metrics']['net_profit_yoy']['input_ids'] == ['2024FY-net_profit', '2025FY-net_profit']
+
+
+def test_source_verified_inputs_calculate_and_keep_automated_verification_label():
+    inputs = [verified('net_profit', 120, '2024FY', 'p24', 80),
+              verified('net_profit', 150, '2025FY', 'p25', 82),
+              verified('operating_cash_flow', 100, '2024FY', 'c24', 91),
+              verified('operating_cash_flow', 80, '2025FY', 'c25', 93)]
+    for item in inputs:
+        item['extraction_status'] = 'source_verified'
+        item['source_validation'] = SOURCE_VALIDATION
+
+    result = analyze_pair(*inputs)
+
+    assert result['status'] == 'completed'
+    assert len(result['evidence']) == 4
+    assert all(item['verification_label'] == '来源校验（自动）' for item in result['evidence'])
+
+
+def test_source_verified_status_without_source_contract_needs_review():
+    inputs = [verified('net_profit', 120, '2024FY', 'p24', 80),
+              verified('net_profit', 150, '2025FY', 'p25', 82),
+              verified('operating_cash_flow', 100, '2024FY', 'c24', 91),
+              verified('operating_cash_flow', 80, '2025FY', 'c25', 93)]
+    inputs[-1]['extraction_status'] = 'source_verified'
+
+    assert analyze_pair(*inputs)['status'] == 'needs_review'
 
 
 def test_unverified_input_degrades_to_needs_review():

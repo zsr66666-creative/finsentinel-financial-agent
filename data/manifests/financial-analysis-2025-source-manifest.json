@@ -1,0 +1,33 @@
+{
+  "source": "CNINFO official listed-company disclosures",
+  "source_endpoint": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+  "report_year": 2025,
+  "report_type": "annual",
+  "items": [
+    {"company_code": "000157", "announcement_id": "1225055609", "title": "2025年年度报告", "published_at": "2026-03-31", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-31/1225055609.PDF"},
+    {"company_code": "002055", "announcement_id": "1225244264", "title": "2025年年度报告", "published_at": "2026-04-29", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-29/1225244264.PDF"},
+    {"company_code": "002241", "announcement_id": "1225160177", "title": "2025年年度报告", "published_at": "2026-04-24", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-24/1225160177.PDF"},
+    {"company_code": "002273", "announcement_id": "1225122418", "title": "2025年年度报告", "published_at": "2026-04-18", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-18/1225122418.PDF"},
+    {"company_code": "002351", "announcement_id": "1225042648", "title": "2025年年度报告", "published_at": "2026-03-28", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-28/1225042648.PDF"},
+    {"company_code": "002384", "announcement_id": "1225139318", "title": "2025年年度报告", "published_at": "2026-04-22", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-22/1225139318.PDF"},
+    {"company_code": "002402", "announcement_id": "1225209728", "title": "2025年年度报告", "published_at": "2026-04-28", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-28/1225209728.PDF"},
+    {"company_code": "002456", "announcement_id": "1225073292", "title": "2025年年度报告", "published_at": "2026-04-02", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-02/1225073292.PDF"},
+    {"company_code": "002463", "announcement_id": "1225027832", "title": "2025年年度报告", "published_at": "2026-03-25", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-25/1225027832.PDF"},
+    {"company_code": "002475", "announcement_id": "1225104908", "title": "2025年年度报告", "published_at": "2026-04-15", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-15/1225104908.PDF"},
+    {"company_code": "002600", "announcement_id": "1225043467", "title": "2025年年度报告", "published_at": "2026-03-28", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-28/1225043467.PDF"},
+    {"company_code": "002635", "announcement_id": "1225044988", "title": "2025年年度报告", "published_at": "2026-03-28", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-28/1225044988.PDF"},
+    {"company_code": "002681", "announcement_id": "1225243126", "title": "2025年年度报告", "published_at": "2026-04-29", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-29/1225243126.PDF"},
+    {"company_code": "002916", "announcement_id": "1225006760", "title": "2025年年度报告", "published_at": "2026-03-13", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-13/1225006760.PDF"},
+    {"company_code": "002938", "announcement_id": "1225062281", "title": "2025年年度报告", "published_at": "2026-03-31", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-31/1225062281.PDF"},
+    {"company_code": "002947", "announcement_id": "1225023412", "title": "2025年年度报告", "published_at": "2026-03-21", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-21/1225023412.PDF"},
+    {"company_code": "300115", "announcement_id": "1225120097", "title": "2025年年度报告", "published_at": "2026-04-18", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-18/1225120097.PDF"},
+    {"company_code": "300136", "announcement_id": "1225121157", "title": "2025年年度报告", "published_at": "2026-04-18", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-18/1225121157.PDF"},
+    {"company_code": "300207", "announcement_id": "1225160491", "title": "2025年年度报告", "published_at": "2026-04-24", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-24/1225160491.PDF"},
+    {"company_code": "300408", "announcement_id": "1225041594", "title": "2025年年度报告", "published_at": "2026-03-28", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-28/1225041594.PDF"},
+    {"company_code": "300433", "announcement_id": "1225064958", "title": "2025年年度报告", "published_at": "2026-03-31", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-31/1225064958.pdf"},
+    {"company_code": "300679", "announcement_id": "1225168053", "title": "2025年年度报告", "published_at": "2026-04-24", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-24/1225168053.PDF"},
+    {"company_code": "300735", "announcement_id": "1225216082", "title": "2025年年度报告", "published_at": "2026-04-28", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-28/1225216082.PDF"},
+    {"company_code": "601138", "announcement_id": "1225004420", "title": "富士康工业互联网股份有限公司2025年年度报告", "published_at": "2026-03-11", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-11/1225004420.PDF"},
+    {"company_code": "603160", "announcement_id": "1225035507", "title": "2025年年度报告", "published_at": "2026-03-27", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-27/1225035507.PDF"}
+  ]
+}

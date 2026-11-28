@@ -38,6 +38,7 @@ export function normalizeFinancialAnalysis(payload) {
     classification: payload?.classification ?? '无法判断', reason: payload?.reason ?? null,
     metrics: payload?.metrics && typeof payload.metrics === 'object' ? payload.metrics : {},
     charts: Array.isArray(payload?.charts) ? payload.charts : [], evidence: Array.isArray(payload?.evidence) ? payload.evidence : [],
+    missing_inputs: Array.isArray(payload?.missing_inputs) ? payload.missing_inputs : [],
     formula_version: payload?.formula_version ?? null, company_id: payload?.company_id ?? null,
     company_name: payload?.company_name ?? null, from_period: payload?.from_period ?? null, to_period: payload?.to_period ?? null,
   };

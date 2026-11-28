@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { normalizeFinancialAnalysis } from '../src/lib/domain.mjs';
+
+test('analysis normalization keeps period and metric coverage gaps', () => {
+  const result = normalizeFinancialAnalysis({
+    status: 'needs_review',
+    missing_inputs: [{ period: '2024FY', metric: 'net_profit', reason: 'missing' }],
+  });
+
+  assert.deepEqual(result.missing_inputs, [
+    { period: '2024FY', metric: 'net_profit', reason: 'missing' },
+  ]);
+});
+
+test('all-company analysis selects the sourced years and explains automatic validation', () => {
+  const source = readFileSync(new URL('../src/components/financial-analysis-panel.tsx', import.meta.url), 'utf8');
+
+  assert.match(source, /useState\('2024FY'\)/);
+  assert.match(source, /useState\('2025FY'\)/);
+  assert.match(source, /2024FY.*2025FY/);
+  assert.match(source, /来源校验（自动）/);
+  assert.match(source, /missing_inputs/);
+  assert.doesNotMatch(source, /使用已人工核验、口径一致的年报数据/);
+});

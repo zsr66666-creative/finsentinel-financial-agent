@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy the approved 000157 financial inputs and application code to an existing FinSentinel ECS.
+# Acquire and deploy source-verified financial inputs for every production company.
 set -euo pipefail
 umask 022
 
@@ -7,6 +7,8 @@ readonly package_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly revision="$(cat "$package_root/SOURCE_REVISION")"
 readonly live='/opt/finsentinel/frontend/.next'
 readonly service='finsentinel-frontend'
+readonly database_url='postgresql+psycopg:///finsentinel?host=/var/run/postgresql'
+readonly artifact_root='/var/lib/finsentinel/ingestion'
 
 [[ $EUID -eq 0 ]] || { echo 'Run as root.' >&2; exit 1; }
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid source revision.' >&2; exit 1; }
@@ -37,6 +39,7 @@ available_mem="$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)"
 
 release="$(mktemp -d /opt/finsentinel-releases/financial-analysis-XXXXXXXX)"
 chmod 755 "$release"
+readonly source_manifest="$release/data/manifests/financial-analysis-2025-source-manifest.json"
 printf '%s\n' "$revision" >"$release/SOURCE_REVISION"
 python3 - "$package_root" "$release" <<'PY'
 import hashlib, json, shutil, sys
@@ -58,13 +61,41 @@ for name, expected in manifest.items():
 print(f'PASS package manifest: {len(manifest)} files')
 PY
 
-[[ -f "$release/data/verified-financials/000157-2023-2024.jsonl" ]]
+[[ -f "$source_manifest" ]]
+mkdir -p "$release/data/verified-financials"
 chown -R finsentinel:finsentinel "$release"
 install -d -o finsentinel -g finsentinel -m 750 /var/lib/finsentinel/npm-cache
+
+# Take the rollback database backup before acquiring or importing any new source rows.
+install -d -o root -g root -m 700 "$release/backup"
+sudo -u postgres pg_dump -Fc -d finsentinel >"$release/backup/database.dump"
+chmod 600 "$release/backup/database.dump"
+[[ -s "$release/backup/database.dump" ]]
+
+# Pin and acquire one official 2025 annual report for every company in the live catalog.
+sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
+  DATABASE_URL="$database_url" \
+  /opt/finsentinel/.venv/bin/python -m scripts.acquire_all_company_annual_reports \
+  --database-url "$database_url" --manifest "$source_manifest" \
+  --artifact-root "$artifact_root" --check-only | tee "$release/acquire-plan.json"
+sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
+  DATABASE_URL="$database_url" \
+  /opt/finsentinel/.venv/bin/python -m scripts.acquire_all_company_annual_reports \
+  --database-url "$database_url" --manifest "$source_manifest" \
+  --artifact-root "$artifact_root" | tee "$release/acquire-result.json"
+
+sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
+  DATABASE_URL="$database_url" \
+  /opt/finsentinel/.venv/bin/python -m scripts.build_all_verified_financials \
+  --database-url "$database_url" --artifact-root "$artifact_root" \
+  --output "$release/data/verified-financials/all-companies-2024-2025.jsonl" \
+  --require-complete | tee "$release/build-result.json"
+chown -R finsentinel:finsentinel "$release"
+
 sudo -u finsentinel env NEXT_PUBLIC_API_URL='' NEXT_TELEMETRY_DISABLED=1 \
   bash -c 'cd "$1" && npm ci --cache /var/lib/finsentinel/npm-cache && npm test && npx tsc --noEmit && npm run build' _ "$release/frontend"
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
-  bash -c 'cd "$1" && /opt/finsentinel/.venv/bin/python -m pytest backend/tests/test_verified_financial_import.py backend/tests/test_financial_analysis_api.py backend/tests/test_financial_analysis_contract.py -q -p no:cacheprovider' _ "$release"
+  bash -c 'cd "$1" && /opt/finsentinel/.venv/bin/python -m pytest backend/tests/test_verified_financial_import.py backend/tests/test_bulk_financial_extraction.py backend/tests/test_bulk_financial_import.py backend/tests/test_financial_analysis_api.py backend/tests/test_financial_analysis_contract.py -q -p no:cacheprovider' _ "$release"
 available_kib="$(df -Pk / | awk 'NR==2 {print $4}')"
 [[ "$available_kib" -ge "$((database_mib * 1024 + 524288))" ]] || {
   echo 'Insufficient space remains for database backup and frontend switch; aborting before backup.' >&2
@@ -72,10 +103,10 @@ available_kib="$(df -Pk / | awk 'NR==2 {print $4}')"
   exit 1
 }
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
-  DATABASE_URL='postgresql+psycopg:///finsentinel?host=/var/run/postgresql' \
+  DATABASE_URL="$database_url" \
   /opt/finsentinel/.venv/bin/python -m scripts.import_verified_financials \
-  --database-url 'postgresql+psycopg:///finsentinel?host=/var/run/postgresql' \
-  --corpus "$release/data/verified-financials/000157-2023-2024.jsonl" \
+  --database-url "$database_url" \
+  --corpus "$release/data/verified-financials/all-companies-2024-2025.jsonl" \
   --artifact-root /var/lib/finsentinel/ingestion --check-only
 
 standalone="$release/frontend/.next/standalone"
@@ -105,10 +136,6 @@ cp -a "$release/frontend/.next/static" "$standalone/.next/"
 cp "$release/SOURCE_REVISION" "$release/frontend/.next/SOURCE_REVISION"
 chown -R finsentinel:finsentinel "$release"
 
-install -d -o root -g root -m 700 "$release/backup"
-sudo -u postgres pg_dump -Fc -d finsentinel >"$release/backup/database.dump"
-chmod 600 "$release/backup/database.dump"
-[[ -s "$release/backup/database.dump" ]]
 backend_drop='/etc/systemd/system/finsentinel-backend.service.d/zzzzzz-financial-analysis.conf'
 mkdir -p "$(dirname "$backend_drop")"
 backend_previous=0
@@ -155,26 +182,39 @@ systemctl restart finsentinel-backend
 curl --noproxy '*' --fail --silent --show-error --max-time 10 --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
 
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
-  DATABASE_URL='postgresql+psycopg:///finsentinel?host=/var/run/postgresql' \
+  DATABASE_URL="$database_url" \
   /opt/finsentinel/.venv/bin/python -m scripts.import_verified_financials \
-  --database-url 'postgresql+psycopg:///finsentinel?host=/var/run/postgresql' \
-  --corpus "$release/data/verified-financials/000157-2023-2024.jsonl" \
+  --database-url "$database_url" \
+  --corpus "$release/data/verified-financials/all-companies-2024-2025.jsonl" \
   --artifact-root /var/lib/finsentinel/ingestion | tee "$release/import-result.json"
-grep -Fq '"metrics": 4' "$release/import-result.json"
+python3 - "$release/import-result.json" <<'PY'
+import json, sys
+result = json.load(open(sys.argv[1], encoding='utf-8'))
+if result.get('documents', 0) < 25 or result.get('metrics', 0) < 100:
+    raise SystemExit(f'Unexpected import coverage: {result}')
+print('PASS import coverage: documents=' + str(result['documents']) + '; metrics=' + str(result['metrics']))
+PY
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
-  DATABASE_URL='postgresql+psycopg:///finsentinel?host=/var/run/postgresql' \
+  DATABASE_URL="$database_url" \
+  FINANCIAL_SOURCE_MANIFEST="$source_manifest" \
   DATA_MODE=real_corpus \
   /opt/finsentinel/.venv/bin/python - <<'PY'
 import os
+import json
 from fastapi.testclient import TestClient
 from app.main import create_app
 app = create_app(database_url=os.environ['DATABASE_URL'])
+manifest = json.loads(open(os.environ['FINANCIAL_SOURCE_MANIFEST'], encoding='utf-8').read())
+codes = [item['company_code'] for item in manifest['items']]
 with TestClient(app) as client:
-    response = client.get('/api/v1/companies/000157/financial-analysis?from_period=2023FY&to_period=2024FY')
-    body = response.json()
-    if response.status_code != 200 or body.get('status') != 'completed' or len(body.get('evidence', [])) < 4:
-        raise SystemExit('Post-import financial analysis acceptance failed')
-    print('PASS post-import API: completed; evidence_count=' + str(len(body['evidence'])))
+    for code in codes:
+        response = client.get(f'/api/v1/companies/{code}/financial-analysis?from_period=2024FY&to_period=2025FY')
+        body = response.json()
+        if (response.status_code != 200 or body.get('status') != 'completed'
+                or len(body.get('evidence', [])) < 4
+                or any(metric.get('value') in (None, '') for metric in body.get('metrics', {}).values())):
+            raise SystemExit(f'Post-import financial analysis acceptance failed: {code}: {body}')
+print('PASS post-import API: companies=' + str(len(codes)) + '; each 2024FY/2025FY completed with values and evidence')
 PY
 
 frontend_was_stopped=1
