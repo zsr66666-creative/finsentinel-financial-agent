@@ -4,6 +4,7 @@
   "report_year": 2025,
   "report_type": "annual",
   "items": [
+    {"company_code": "000725", "announcement_id": "1225068510", "title": "2025年年度报告", "published_at": "2026-04-01", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-01/1225068510.PDF"},
     {"company_code": "000157", "announcement_id": "1225055609", "title": "2025年年度报告", "published_at": "2026-03-31", "source_url": "https://static.cninfo.com.cn/finalpage/2026-03-31/1225055609.PDF"},
     {"company_code": "002055", "announcement_id": "1225244264", "title": "2025年年度报告", "published_at": "2026-04-29", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-29/1225244264.PDF"},
     {"company_code": "002241", "announcement_id": "1225160177", "title": "2025年年度报告", "published_at": "2026-04-24", "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-24/1225160177.PDF"},

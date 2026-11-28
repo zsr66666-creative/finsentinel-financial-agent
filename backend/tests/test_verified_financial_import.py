@@ -147,6 +147,13 @@ def test_offline_installer_acceptance_allows_shared_evidence_spans():
     script = (root / 'deploy/ecs/install-financial-analysis-offline.sh').read_text(encoding='utf-8')
     assert "body.get('missing_inputs')" in script
     assert "input_evidence_ids" in script
+
+
+def test_offline_installer_adds_company_present_in_audited_source_manifest():
+    root = Path(__file__).resolve().parents[2]
+    script = (root / 'deploy/ecs/install-financial-analysis-offline.sh').read_text(encoding='utf-8')
+    assert "store.get('companies', '000725')" in script
+    assert "京东方A" in script
     assert "len(body.get('evidence', [])) < 4" not in script
 
 

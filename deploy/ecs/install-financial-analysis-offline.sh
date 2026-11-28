@@ -64,6 +64,25 @@ PY
 [[ -f "$source_manifest" ]]
 mkdir -p "$release/data/verified-financials"
 chown -R finsentinel:finsentinel "$release"
+
+# Keep the production company catalog aligned with the audited-source manifest.
+# This is additive and idempotent: it does not overwrite an existing profile.
+sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
+  DATABASE_URL="$database_url" \
+  /opt/finsentinel/.venv/bin/python - <<'PY'
+import os
+from app.store import Store
+
+store = Store(os.environ['DATABASE_URL'])
+if not store.get('companies', '000725'):
+    store.put('companies', {
+        'id': '000725', 'code': '000725', 'name': '京东方A',
+        'industry': '电子制造', 'exchange': 'SZ', 'data_mode': 'real_corpus'})
+    print('PASS company catalog: added 000725 京东方A')
+else:
+    print('PASS company catalog: 000725 already present')
+store.close()
+PY
 install -d -o finsentinel -g finsentinel -m 750 /var/lib/finsentinel/npm-cache
 
 # Take the rollback database backup before acquiring or importing any new source rows.
