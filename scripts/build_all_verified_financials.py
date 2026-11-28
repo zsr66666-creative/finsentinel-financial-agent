@@ -222,9 +222,16 @@ def extract_report(row, artifact_root, company_name):
             return None
         page_number, page_text, extracted, all_pages = selected
         span_index_by_period = {period: index for index, period in enumerate(extracted['periods'])}
+        metric_page_by_key = {
+            (metric_name, period): next((offset + 1 for offset, text in enumerate(all_pages)
+                                         if compact(item['excerpt']) in compact(text)), page_number)
+            for metric_name, by_period in extracted['metrics'].items()
+            for period, item in by_period.items()
+        }
+        cited_pages = set(metric_page_by_key.values())
         report_pages = []
         for offset, text in enumerate(all_pages):
-            if offset + 1 < page_number or offset + 1 > page_number + 1:
+            if offset + 1 not in cited_pages:
                 continue
             report_pages.append({'page': offset + 1,
                                  'spans': [{'start': 0, 'end': len(text), 'text': text,
@@ -232,8 +239,7 @@ def extract_report(row, artifact_root, company_name):
         metrics = []
         for metric_name, by_period in extracted['metrics'].items():
             for period, item in by_period.items():
-                metric_page = next((offset + 1 for offset, text in enumerate(all_pages)
-                                    if compact(item['excerpt']) in compact(text)), page_number)
+                metric_page = metric_page_by_key[(metric_name, period)]
                 metrics.append({
                     'id': f"{row['id']}-metric-{metric_name}-{period}",
                     'metric': metric_name,

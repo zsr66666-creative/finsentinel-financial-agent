@@ -1,7 +1,9 @@
 import hashlib
+import json
 from pathlib import Path
 
 from scripts import build_all_verified_financials as builder
+from scripts import import_verified_financials as importer
 from scripts.build_all_verified_financials import extract_page
 
 
@@ -197,3 +199,66 @@ def test_annual_report_comparative_columns_get_period_scoped_evidence(tmp_path, 
         expected_index = span_by_period[metric['period']]
         assert metric['source_ids'] == [f"{record['id']}-p1-s{expected_index}"]
         assert spans[expected_index]['period'] == metric['period']
+
+
+def test_split_metric_pages_are_all_preserved_as_evidence(tmp_path, monkeypatch):
+    pages_text = [''] * 9
+    pages_text[4] = 'Net profit evidence 125'
+    pages_text[8] = 'Operating cash evidence 88'
+    parsed_by_marker = {
+        'Net profit evidence 125': ('net_profit', '125', '100'),
+        'Operating cash evidence 88': ('operating_cash_flow', '88', '80'),
+    }
+
+    class Page:
+        def __init__(self, text):
+            self.text = text
+
+        def get_text(self):
+            return self.text
+
+    class Document:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def __iter__(self):
+            return iter(Page(text) for text in pages_text)
+
+        def __len__(self):
+            return len(pages_text)
+
+    def parse_metric(text, _year, metric):
+        parsed = parsed_by_marker.get(text)
+        if not parsed or parsed[0] != metric:
+            return None
+        _, current, prior = parsed
+        return {'periods': ['2025FY', '2024FY'], 'unit': 'CNY', 'metrics': {
+            metric: {
+                '2025FY': {'value': current, 'source_value': current, 'source_unit': '元', 'excerpt': text},
+                '2024FY': {'value': prior, 'source_value': prior, 'source_unit': '元', 'excerpt': text},
+            }
+        }}
+
+    monkeypatch.setattr(builder.pymupdf, 'open', lambda _path: Document())
+    monkeypatch.setattr(builder, 'extract_page', lambda _text, _year: None)
+    monkeypatch.setattr(builder, 'extract_metric_page', parse_metric)
+    blob_root = tmp_path / 'blobs'
+    blob_root.mkdir()
+    source_bytes = b'%PDF-split-metric-pages'
+    digest = hashlib.sha256(source_bytes).hexdigest()
+    (blob_root / f'{digest}.pdf').write_bytes(source_bytes)
+    identity = hashlib.sha256(json.dumps(['002055', '2025FY', 'annual', digest]).encode()).hexdigest()
+
+    record = builder.extract_report({
+        'id': identity, 'sha256': digest, 'company_code': '002055',
+        'report_period': '2025FY', 'report_type': 'annual',
+        'source_url': 'https://static.cninfo.com.cn/finalpage/2026-04-29/1225244264.PDF',
+    }, tmp_path, '得润电子')
+    corpus = tmp_path / 'split-pages.jsonl'
+    corpus.write_text(json.dumps(record, ensure_ascii=False) + '\n', encoding='utf-8')
+
+    assert {page['page'] for page in record['pages']} == {5, 9}
+    assert len(importer._read_records(corpus)) == 1
