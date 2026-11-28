@@ -112,9 +112,10 @@ def extract_page(page_text, expected_year):
             return None
         rows[metric] = found
 
-    row_prefixes = tuple(label[:8] for label in (*NET_PROFIT_LABELS, CASH_FLOW_LABEL))
-    first_row = next((i for i, line in enumerate(lines[title_index + 1:], title_index + 1)
-                      if any(prefix in compact(line) for prefix in row_prefixes)), None)
+    metric_labels = (*NET_PROFIT_LABELS, CASH_FLOW_LABEL)
+    first_row = next((i for i in range(title_index + 1, len(lines))
+                      if any(compact(''.join(lines[i:i + 8])).startswith(label)
+                             for label in metric_labels)), None)
     if first_row is None:
         return None
     header = '\n'.join(lines[title_index + 1:first_row])

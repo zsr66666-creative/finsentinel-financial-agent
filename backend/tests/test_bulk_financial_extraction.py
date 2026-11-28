@@ -136,8 +136,7 @@ def test_unrecognized_split_metric_label_returns_none_instead_of_raising():
 2025 年
 2024 年
 单位：元
-归属于上
-市公司股东的净利润
+归属于其他股东的净利润
 125
 100
 经营活动产生
@@ -199,6 +198,30 @@ def test_annual_report_comparative_columns_get_period_scoped_evidence(tmp_path, 
         expected_index = span_by_period[metric['period']]
         assert metric['source_ids'] == [f"{record['id']}-p1-s{expected_index}"]
         assert spans[expected_index]['period'] == metric['period']
+
+
+def test_summary_table_with_wrapped_metric_labels_is_extracted():
+    page_text = '''主要会计数据和财务指标
+2024 年
+2023 年
+归属于上
+市公司股
+东的净利
+润（元）
+449,234,887.92
+419,602,350.31
+经营活动
+产生的现
+金流量净
+额（元）
+437,125,801.86
+510,093,919.07
+'''
+
+    result = builder.extract_page(page_text, 2024)
+
+    assert result['metrics']['net_profit']['2024FY']['value'] == '449234887.92'
+    assert result['metrics']['operating_cash_flow']['2024FY']['value'] == '437125801.86'
 
 
 def test_split_metric_pages_are_all_preserved_as_evidence(tmp_path, monkeypatch):
