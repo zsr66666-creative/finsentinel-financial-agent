@@ -1,5 +1,6 @@
 import os
 import logging
+import re
 from collections import deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -41,6 +42,11 @@ from app.corpus_catalog import list_scopes
 
 def now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def _normalize_source_text(value):
+    """Match PDF text with the same whitespace normalization used at import."""
+    return re.sub(r'\s+', '', value or '')
 
 
 def envelope(items):
@@ -435,7 +441,9 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
                     or evidence.get('filing_id') != item.get('filing_id') or not filing
                     or filing.get('version') != result.get('document_sha256')
                     or (item.get('page') is not None and item.get('page') != evidence.get('page'))
-                    or (item.get('excerpt') and item.get('excerpt') not in evidence.get('text', ''))):
+                    or (item.get('excerpt')
+                        and _normalize_source_text(item['excerpt'])
+                        not in _normalize_source_text(evidence.get('text', '')))):
                 result['evidence_id'] = None
             records_cache[key] = result
             return result

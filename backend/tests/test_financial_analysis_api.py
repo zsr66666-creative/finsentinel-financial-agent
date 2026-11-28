@@ -267,3 +267,45 @@ def test_indexed_candidate_without_verified_company_row_returns_needs_review():
     assert result['metrics'] == {}
     assert result['charts'] == []
     assert result['evidence'] == []
+
+def test_source_verified_evidence_accepts_pdf_line_wrapping_after_import_normalization():
+    app = create_app(database_url='sqlite://', data_mode='empty')
+    store = app.state.store
+    code = '000157'
+    period = '2025FY'
+    digest = hashlib.sha256(b'official annual report with wrapped table text').hexdigest()
+    filing_id = f'{code}-{period}-source'
+    store.put('companies', {'id': code, 'code': code, 'name': '中联重科', 'data_mode': 'real_corpus'})
+    store.put('filings', {'id': filing_id, 'company_id': code, 'version': digest,
+                          'source_url': 'https://static.cninfo.com.cn/finalpage/2026-03-31/1225055609.PDF',
+                          'data_mode': 'real_corpus'})
+    evidence_text = (
+        '项目\n2025 年\n2024 年\n营业收入（元）\n52,107,129,173.91\n'
+        '45,478,184,506.84 归属于上市公司股东 的净利润（元）\n'
+        '4,858,487,017.80\n3,520,377,530.14\n经营活动产生的现金\n'
+        '流量净额（元） 4,873,901,652.93 2,142,055,023.05'
+    )
+    excerpts = {
+        'net_profit': '归属于上市公司股东\n的净利润（元）\n4,858,487,017.80\n3,520,377,530.14',
+        'operating_cash_flow': '经营活动产生的现金\n流量净额（元）\n4,873,901,652.93\n2,142,055,023.05',
+    }
+    for index, (metric, value) in enumerate((('net_profit', '4858487017.80'),
+                                               ('operating_cash_flow', '4873901652.93'))):
+        evidence_id = f'{filing_id}-p7-s{index}'
+        store.put('evidence_spans', {'id': evidence_id, 'company_id': code,
+                    'filing_id': filing_id, 'period': period, 'page': 7,
+                    'text': evidence_text, 'data_mode': 'real_corpus'})
+        store.put('financial_metrics', {'id': f'{filing_id}-{metric}', 'company_id': code,
+                    'filing_id': filing_id, 'metric': metric, 'value': value, 'unit': 'CNY',
+                    'period': period, 'source_ids': [evidence_id], 'statement_scope': 'consolidated',
+                    'document_sha256': digest, 'page': 7, 'excerpt': excerpts[metric],
+                    'extraction_status': 'source_verified', 'source_validation': SOURCE_VALIDATION,
+                    'source_value': value, 'source_unit': '元', 'source_column_year': 2025,
+                    'evidence_id': evidence_id, 'data_mode': 'real_corpus'})
+    _add_source_verified_period(store, code, '2024FY', 3520377530.14, 2142055023.05, 8)
+
+    result = TestClient(app).get(
+        f'/api/v1/companies/{code}/financial-analysis?from_period=2024FY&to_period=2025FY').json()
+
+    assert result['status'] == 'completed'
+    assert result['metrics']['net_profit_yoy']['value'] != ''
