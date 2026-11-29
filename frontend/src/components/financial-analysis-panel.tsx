@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import katex from 'katex';
 import { authFetch } from '@/lib/accounts.mjs';
 import { normalizeFinancialAnalysis } from '@/lib/domain.mjs';
@@ -103,7 +104,12 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
       activeRequest.current = controller;
       let timedOut = false;
       const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
-      setLoading(true); setError(''); setResult(null); setResponseState('分析请求已提交，正在校验所选年度…');
+      flushSync(() => {
+        setLoading(true);
+        setError('');
+        setResult(null);
+        setResponseState('分析请求已提交，正在校验所选年度…');
+      });
       try {
         const query = new URLSearchParams({ from_period: from, to_period: to });
         const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });

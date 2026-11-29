@@ -56,6 +56,8 @@ test('analysis exposes HTTP, parse, and empty-result outcomes instead of silentl
   assert.match(source, /响应中未包含可展示的计算指标或证据/);
   assert.match(source, /JSON解析失败/);
   assert.match(source, /分析请求已提交，正在校验所选年度/);
+  assert.match(source, /flushSync\(\(\) => \{/);
+  assert.ok(source.indexOf('flushSync(() => {') < source.indexOf('authFetch(`/api/v1/companies/'));
   assert.match(source, /scrollIntoView\(\{ behavior: 'smooth', block: 'start' \}\)/);
   assert.match(source, /分析结果已展示/);
 });
