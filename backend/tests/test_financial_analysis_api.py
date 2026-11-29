@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.corpus import load_corpus
+from app.research_companies import ANALYSIS_COMPANIES
 from scripts.build_all_verified_financials import SOURCE_VALIDATION
 
 
@@ -64,6 +65,27 @@ def test_analysis_endpoint_returns_auditable_formula_and_chart_values():
     assert result['charts'][0]['series'][1]['value'] == '-20.0'
     assert {item['page'] for item in result['evidence']} == {20, 21, 30, 31}
     assert all(item['source_url'].startswith('https://reports.example.test/') for item in result['evidence'])
+
+
+def test_analysis_endpoint_returns_review_state_for_every_registered_company_without_inputs():
+    app = create_app(database_url='sqlite://', data_mode='empty')
+    client = TestClient(app)
+
+    responses = {
+        code: client.get(
+            f'/api/v1/companies/{code}/financial-analysis',
+            params={'from_period': '2024FY', 'to_period': '2025FY'},
+        )
+        for code in ANALYSIS_COMPANIES
+    }
+
+    assert len(responses) == 31
+    for code, response in responses.items():
+        assert response.status_code == 200, code
+        result = response.json()
+        assert result['company_id'] == code
+        assert result['status'] == 'needs_review'
+        assert result['missing_inputs']
 
 
 def test_source_verified_reports_calculate_for_a_company_seeded_as_demo():

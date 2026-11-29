@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import katex from 'katex';
 import { authFetch } from '@/lib/accounts.mjs';
 import { normalizeFinancialAnalysis } from '@/lib/domain.mjs';
@@ -85,15 +85,18 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [responseState, setResponseState] = useState('');
-  const [request, setRequest] = useState<{ from: string; to: string } | null>(null);
+  const activeRequest = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    if (!request) return;
-    const controller = new AbortController();
-    let active = true;
-    let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
-    async function run(from: string, to: string) {
+  useEffect(() => () => activeRequest.current?.abort(), [companyId]);
+
+  async function run(from: string, to: string) {
+      if (loading) return;
+      activeRequest.current?.abort();
+      const controller = new AbortController();
+      activeRequest.current = controller;
+      let timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
+      setLoading(true); setError(''); setResult(null); setResponseState('');
       try {
         const query = new URLSearchParams({ from_period: from, to_period: to });
         const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });
@@ -101,16 +104,13 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
         const data = normalizeFinancialAnalysis(await response.json());
         if (!controller.signal.aborted) { setResponseState(`接口已返回：${data.status}`); setResult(data); }
       } catch (failure) {
-        if (active && timedOut) setError('请求超过 20 秒仍未完成，请检查网络或稍后重试。');
-        else if (active && !controller.signal.aborted) setError(failure instanceof Error ? failure.message : '财务分析失败');
+        if (timedOut) setError('请求超过 20 秒仍未完成，请检查网络或稍后重试。');
+        else if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : '财务分析失败');
       } finally {
         clearTimeout(timer);
-        if (active) setLoading(false);
+        if (activeRequest.current === controller) { activeRequest.current = null; setLoading(false); }
       }
-    }
-    void run(request.from, request.to);
-    return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [companyId, request]);
+  }
 
   return <section className="financial-analysis-panel" aria-busy={loading}>
     <div className="panel comparison-card">
@@ -123,7 +123,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
           setToPeriod(event.target.value); setResult(null); setError(''); setResponseState('');
         }}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
         <button type="button" className="primary-button" disabled={loading || fromPeriod >= toPeriod} onClick={() => {
-          setLoading(true); setError(''); setResult(null); setRequest({ from: fromPeriod, to: toPeriod });
+          void run(fromPeriod, toPeriod);
         }}>{loading ? '计算中…' : '运行可审计分析'}</button>
       </div>
       {error && <p className="portal-state error" role="alert">{error}</p>}

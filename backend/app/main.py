@@ -376,6 +376,16 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
     def financial_analysis(company_id: str, from_period: str, to_period: str):
         company = store.get('companies', company_id)
         if not company:
+            # Keep the analysis contract available for every registered research
+            # company, even before its first verified annual inputs are imported.
+            # The response is explicitly needs_review; it must not become a 404
+            # that the UI can only show as an unresponsive button.
+            from app.research_companies import ANALYSIS_COMPANIES
+            catalog = ANALYSIS_COMPANIES.get(company_id)
+            if catalog:
+                company = {'id': company_id, 'name': catalog['company_name'],
+                           'data_mode': 'real_pdf_candidates'}
+        if not company:
             # Indexed PDF candidates are exposed by the company profile route
             # before human-verified financial rows are imported into
             # ``companies``.  They still need a structured, non-error response

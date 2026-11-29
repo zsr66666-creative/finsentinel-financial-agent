@@ -25,12 +25,19 @@ test('all-company analysis selects the sourced years and explains automatic vali
   assert.doesNotMatch(source, /使用已人工核验、口径一致的年报数据/);
 });
 
+test('every company page mounts one auditable analysis panel', () => {
+  const source = readFileSync(new URL('../src/components/company-research.tsx', import.meta.url), 'utf8');
+
+  assert.match(source, /<FinancialAnalysisPanel key=\{companyId\} companyId=\{companyId\} inputs=\{metrics\} \/>/);
+  assert.doesNotMatch(source, /\]\s*&&\s*<FinancialAnalysisPanel/);
+});
+
 test('auditable analysis stays hidden until the user submits a year range', () => {
   const source = readFileSync(new URL('../src/components/financial-analysis-panel.tsx', import.meta.url), 'utf8');
 
-  assert.match(source, /useState<\{ from: string; to: string \} \| null>\(null\)/);
-  assert.match(source, /setRequest\(\{ from: fromPeriod, to: toPeriod \}\)/);
-  assert.match(source, /if \(!request\) return;/);
+  assert.match(source, /void run\(fromPeriod, toPeriod\)/);
+  assert.doesNotMatch(source, /setRequest\(/);
+  assert.doesNotMatch(source, /if \(!request\) return/);
 });
 
 test('auditable analysis request has a bounded wait and visible timeout state', () => {
