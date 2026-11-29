@@ -1,5 +1,10 @@
+import { headers } from 'next/headers';
 import { CompanyResearch } from '@/components/company-research';
-export default async function CompanyPage({ params }: { params: Promise<{ companyId: string }> }) {
+import { loadFinancialAnalysisPageData } from '@/lib/financial-analysis-page-data.mjs';
+export default async function CompanyPage({ params, searchParams }: { params: Promise<{ companyId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { companyId } = await params;
-  return <CompanyResearch companyId={companyId} />;
+  const query = await searchParams;
+  const submitted = query.from_period !== undefined || query.to_period !== undefined;
+  const pageData = submitted ? await loadFinancialAnalysisPageData({ companyId, searchParams: query, cookie: (await headers()).get('cookie') ?? '' }) : null;
+  return <CompanyResearch companyId={companyId} initialCompany={pageData?.company ?? null} initialAnalysis={pageData?.analysis ?? null} initialAnalysisError={pageData?.analysisError ?? ''} />;
 }

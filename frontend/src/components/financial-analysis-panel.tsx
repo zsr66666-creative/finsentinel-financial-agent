@@ -1,9 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useState } from 'react';
 import katex from 'katex';
-import { authFetch } from '@/lib/accounts.mjs';
 import { normalizeFinancialAnalysis } from '@/lib/domain.mjs';
 import { formulaExpression, formulaSubstitution, formatAnalysisValue, reportPdf } from '@/lib/financial-analysis-presentation.mjs';
 import { metricLabel } from './financial-metric-sources';
@@ -79,82 +77,29 @@ function Calculation({ name, metric, evidence, inputs }: { name: string; metric:
   </article>;
 }
 
-export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: string; inputs: Row[] }) {
-  const [fromPeriod, setFromPeriod] = useState('2024FY');
-  const [toPeriod, setToPeriod] = useState('2025FY');
-  const [result, setResult] = useState<ReturnType<typeof normalizeFinancialAnalysis> | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [responseState, setResponseState] = useState('');
-  const activeRequest = useRef<AbortController | null>(null);
-  const resultAnchor = useRef<HTMLDivElement | null>(null);
+export function FinancialAnalysisPanel({ companyId, inputs, initialAnalysis = null, initialError = '' }: {
+  companyId: string;
+  inputs: Row[];
+  initialAnalysis?: ReturnType<typeof normalizeFinancialAnalysis> | null;
+  initialError?: string;
+}) {
+  const [fromPeriod, setFromPeriod] = useState(initialAnalysis?.from_period ?? '2024FY');
+  const [toPeriod, setToPeriod] = useState(initialAnalysis?.to_period ?? '2025FY');
+  const result = initialAnalysis;
+  const error = initialError;
 
-  useEffect(() => () => activeRequest.current?.abort(), [companyId]);
-  useEffect(() => {
-    if (result) setResponseState(`分析结果已展示：${result.company_name ?? companyId} · ${result.from_period ?? fromPeriod} 至 ${result.to_period ?? toPeriod}`);
-  }, [result, companyId, fromPeriod, toPeriod]);
-  useEffect(() => {
-    if (result || error) resultAnchor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [result, error]);
-
-  async function run(from: string, to: string) {
-      if (loading) return;
-      activeRequest.current?.abort();
-      const controller = new AbortController();
-      activeRequest.current = controller;
-      let timedOut = false;
-      const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
-      flushSync(() => {
-        setLoading(true);
-        setError('');
-        setResult(null);
-        setResponseState('分析请求已提交，正在校验所选年度…');
-      });
-      try {
-        const query = new URLSearchParams({ from_period: from, to_period: to });
-        const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });
-        if (!response.ok) throw new Error(response.status === 401 ? '登录会话已失效，请重新登录后再计算。' : response.status === 422 ? '年度范围无效，请选择起始年度早于截止年度。' : response.status >= 500 ? `分析服务暂时不可用（${response.status}），请稍后重试。` : `财务分析接口返回 ${response.status}`);
-        setResponseState(`HTTP ${response.status} 已返回，正在解析分析结果…`);
-        let payload: unknown;
-        try {
-          payload = await response.json();
-        } catch {
-          throw new Error('JSON解析失败：接口返回内容不是有效分析数据。');
-        }
-        const data = normalizeFinancialAnalysis(payload);
-        if (!controller.signal.aborted) {
-          setResult(data);
-          setResponseState('分析结果已解析，正在展示结论、指标和证据。');
-        }
-      } catch (failure) {
-        if (timedOut) setError('请求超过 20 秒仍未完成，请检查网络或稍后重试。');
-        else if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : '财务分析失败');
-      } finally {
-        clearTimeout(timer);
-        if (activeRequest.current === controller) { activeRequest.current = null; setLoading(false); }
-      }
-  }
-
-  return <section className="financial-analysis-panel" aria-busy={loading}>
+  return <section className="financial-analysis-panel" aria-busy="false">
     <div className="panel comparison-card">
       <div className="panel-heading"><div><h2>现金流与净利润背离分析</h2><p>当前覆盖 2024FY 与 2025FY。来源按 PDF 哈希、报表项目、年度列、单位、物理页码和原文自动交叉校验；这不代表人工复核。结果标记为“来源校验（自动）”。</p></div></div>
-      <div className="financial-analysis-controls">
-        <label>起始年度<select disabled={loading} value={fromPeriod} onChange={event => {
-          setFromPeriod(event.target.value); setResult(null); setError(''); setResponseState('');
-        }}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
-        <label>截止年度<select disabled={loading} value={toPeriod} onChange={event => {
-          setToPeriod(event.target.value); setResult(null); setError(''); setResponseState('');
-        }}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
-        <button type="button" className="primary-button" disabled={loading || fromPeriod >= toPeriod} onClick={() => {
-          void run(fromPeriod, toPeriod);
-        }}>{loading ? '计算中…' : '运行可审计分析'}</button>
-        {responseState && <p className="portal-state analysis-inline-status" role="status" aria-live="polite">{responseState}</p>}
-      </div>
+      <form className="financial-analysis-controls" method="get" action={`/companies/${encodeURIComponent(companyId)}#financial-analysis-results`}>
+        <label>起始年度<select name="from_period" value={fromPeriod} onChange={event => setFromPeriod(event.target.value)}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
+        <label>截止年度<select name="to_period" value={toPeriod} onChange={event => setToPeriod(event.target.value)}>{periods.map(period => <option key={period}>{period}</option>)}</select></label>
+        <button type="submit" className="primary-button" disabled={fromPeriod >= toPeriod}>运行可审计分析</button>
+      </form>
       {error && <p className="portal-state error" role="alert">{error}</p>}
-      {loading && <p className="portal-state" role="status">正在校验所选年度的财务输入与年报证据，请稍候…</p>}
-      {!loading && !error && result && !result.charts.length && !Object.keys(result.metrics).length && !result.evidence.length && <p className="portal-state" role="status">响应中未包含可展示的计算指标或证据，请检查该公司所选年度的来源覆盖。</p>}
+      {!error && result && !result.charts.length && !Object.keys(result.metrics).length && !result.evidence.length && <p className="portal-state" role="status">响应中未包含可展示的计算指标或证据，请检查该公司所选年度的来源覆盖。</p>}
     </div>
-    <div ref={resultAnchor}>
+    <div id="financial-analysis-results">
     {result && <>
       <section className={`panel padded financial-analysis-conclusion ${result.status === 'completed' ? 'verified' : 'review'}`}>
         <span>{result.from_period} – {result.to_period} · {result.status === 'completed' ? '分析结论' : '需人工复核'}</span>
