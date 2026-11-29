@@ -11,6 +11,7 @@ import pymupdf
 from sqlalchemy import create_engine, text
 
 from app.financial_analysis import SOURCE_VALIDATION
+from app.research_companies import RESEARCH_COMPANIES
 
 TABLE_TITLE = re.compile(r'主要(?:会计)?数据和财务指标')
 YEAR_TOKEN = re.compile(r'(20\d{2})\s*年')
@@ -295,12 +296,21 @@ def build(database_url, artifact_root, output, require_complete=False):
     engine = create_engine(database_url)
     try:
         with engine.connect() as conn:
-            companies = conn.execute(text('SELECT id,payload FROM companies ORDER BY id')).mappings().all()
-            company_names = {row['id']: row['payload'].get('name', row['id']) for row in companies}
+            companies = conn.execute(text('''SELECT id,payload FROM companies
+                UNION SELECT DISTINCT company_code AS id, '{}'::json AS payload
+                FROM ingestion_artifacts WHERE report_type='annual'
+                  AND report_period IN ('2024FY','2025FY')
+                ORDER BY id''')).mappings().all()
+            company_names = {
+                row['id']: row['payload'].get('name')
+                or RESEARCH_COMPANIES.get(row['id'], {}).get('company_name', row['id'])
+                for row in companies
+            }
             rows = conn.execute(text('''SELECT a.id,a.sha256,a.company_code,a.report_period,a.report_type,a.artifact_path,
                 COALESCE((SELECT provenance->>'source_url' FROM document_chunk_embeddings d
                           WHERE provenance->>'document_id'=a.id ORDER BY created_at LIMIT 1), '') AS source_url
-                FROM ingestion_artifacts a WHERE a.report_type='annual'
+                FROM ingestion_artifacts a
+                WHERE a.report_type='annual' AND a.report_period IN ('2024FY','2025FY')
                 ORDER BY a.company_code,a.report_period''')).mappings().all()
     finally:
         engine.dispose()

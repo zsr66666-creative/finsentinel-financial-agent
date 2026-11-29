@@ -7,6 +7,12 @@ from scripts import import_verified_financials as importer
 from scripts.build_all_verified_financials import extract_page
 
 
+def test_production_corpus_query_excludes_historical_annual_artifacts():
+    source = Path(__file__).resolve().parents[2] / 'scripts' / 'build_all_verified_financials.py'
+    content = source.read_text(encoding='utf-8')
+    assert "a.report_period IN ('2024FY','2025FY')" in content
+
+
 def test_extracts_current_and_comparative_year_values_from_split_rows():
     page = '''
 TCL 科技集团股份有限公司2023 年年度报告全文
