@@ -79,16 +79,24 @@ sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
   /opt/finsentinel/.venv/bin/python - <<'PY'
 import os
 from app.store import Store
+from app.research_companies import ANALYSIS_COMPANIES
 
 store = Store(os.environ['DATABASE_URL'])
-for code, name, industry in (('000725', '京东方A', '电子制造'), ('000100', 'TCL科技', '电子制造')):
-    if not store.get('companies', code):
-        store.put('companies', {'id': code, 'code': code, 'name': name,
-                                'industry': industry, 'exchange': 'SZ',
-                                'data_mode': 'real_corpus'})
-        print(f'PASS company catalog: added {code} {name}')
-    else:
-        print(f'PASS company catalog: {code} already present')
+added = 0
+for code, profile in ANALYSIS_COMPANIES.items():
+    existing = store.get('companies', code)
+    if existing:
+        continue
+    store.put('companies', {
+        'id': code, 'code': code, 'ticker': code,
+        'name': profile['company_name'], 'industry': profile['industry'],
+        'exchange': 'SH' if profile['market'] == 'SSE' else 'SZ',
+        'data_mode': 'real_corpus'})
+    added += 1
+if added:
+    print(f'PASS analysis company catalog: added={added}')
+else:
+    print('PASS analysis company catalog: already complete')
 store.close()
 PY
 install -d -o finsentinel -g finsentinel -m 750 /var/lib/finsentinel/npm-cache

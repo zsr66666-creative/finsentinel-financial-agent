@@ -11,7 +11,7 @@ import pymupdf
 from sqlalchemy import create_engine, text
 
 from app.financial_analysis import SOURCE_VALIDATION
-from app.research_companies import RESEARCH_COMPANIES
+from app.research_companies import ANALYSIS_COMPANIES
 
 TABLE_TITLE = re.compile(r'主要(?:会计)?数据和财务指标')
 YEAR_TOKEN = re.compile(r'(20\d{2})\s*年')
@@ -303,7 +303,7 @@ def build(database_url, artifact_root, output, require_complete=False):
                 ORDER BY id''')).mappings().all()
             company_names = {
                 row['id']: row['payload'].get('name')
-                or RESEARCH_COMPANIES.get(row['id'], {}).get('company_name', row['id'])
+                or ANALYSIS_COMPANIES.get(row['id'], {}).get('company_name', row['id'])
                 for row in companies
             }
             rows = conn.execute(text('''SELECT a.id,a.sha256,a.company_code,a.report_period,a.report_type,a.artifact_path,

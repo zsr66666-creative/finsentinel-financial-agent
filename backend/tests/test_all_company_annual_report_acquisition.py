@@ -23,7 +23,7 @@ def test_source_manifest_covers_each_company_with_one_official_2025_annual_repor
 
     reports = validate_manifest(manifest, company_codes)
 
-    assert len(reports) == 27
+    assert len(reports) == 31
     assert '000100' in company_codes
     assert '000725' in company_codes
     assert all(report['report_period'] == '2025FY' for report in reports)
@@ -48,7 +48,7 @@ def test_2024_manifest_covers_all_production_companies_with_full_official_report
 
     reports = validate_manifest(manifest, company_codes)
 
-    assert len(reports) == 27
+    assert len(reports) == 31
     assert {report['company_code'] for report in reports} == company_codes
     assert all(report['report_period'] == '2024FY' for report in reports)
     assert all(report['source_url'].startswith('https://static.cninfo.com.cn/finalpage/') for report in reports)
