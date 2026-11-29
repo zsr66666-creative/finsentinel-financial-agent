@@ -149,13 +149,15 @@ def test_offline_installer_acceptance_allows_shared_evidence_spans():
     assert "input_evidence_ids" in script
 
 
-def test_offline_installer_adds_company_present_in_audited_source_manifest():
+def test_offline_installer_syncs_the_full_analysis_company_catalog_idempotently():
     root = Path(__file__).resolve().parents[2]
     script = (root / 'deploy/ecs/install-financial-analysis-offline.sh').read_text(encoding='utf-8')
-    assert "store.get('companies', '000725')" in script
-    assert "京东方A" in script
-    assert "store.get('companies', '000100')" in script
-    assert "TCL科技" in script
+    catalog = (root / 'backend/app/research_companies.py').read_text(encoding='utf-8')
+    assert 'ANALYSIS_COMPANIES.items()' in script
+    assert "store.get('companies', code)" in script
+    assert 'if existing:' in script
+    assert 'store.put(\'companies\'' in script
+    assert catalog.count("'company_name':") == 31
     assert "len(body.get('evidence', [])) < 4" not in script
 
 
