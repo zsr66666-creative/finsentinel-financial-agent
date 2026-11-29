@@ -47,3 +47,13 @@ test('auditable analysis request has a bounded wait and visible timeout state', 
   assert.match(source, /请求超过 20 秒仍未完成，请检查网络或稍后重试。/);
   assert.match(source, /finally \{\s*clearTimeout\(timer\)/);
 });
+
+test('analysis exposes HTTP, parse, and empty-result outcomes instead of silently clearing', () => {
+  const source = readFileSync(new URL('../src/components/financial-analysis-panel.tsx', import.meta.url), 'utf8');
+
+  assert.match(source, /HTTP \$\{response\.status\} 已返回/);
+  assert.match(source, /分析结果已解析/);
+  assert.match(source, /响应中未包含可展示的计算指标或证据/);
+  assert.match(source, /JSON解析失败/);
+  assert.match(source, /分析结果已展示/);
+});

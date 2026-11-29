@@ -88,6 +88,9 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
   const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => () => activeRequest.current?.abort(), [companyId]);
+  useEffect(() => {
+    if (result) setResponseState(`分析结果已展示：${result.company_name ?? companyId} · ${result.from_period ?? fromPeriod} 至 ${result.to_period ?? toPeriod}`);
+  }, [result, companyId, fromPeriod, toPeriod]);
 
   async function run(from: string, to: string) {
       if (loading) return;
@@ -101,8 +104,18 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
         const query = new URLSearchParams({ from_period: from, to_period: to });
         const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error(response.status === 401 ? '登录会话已失效，请重新登录后再计算。' : response.status === 422 ? '年度范围无效，请选择起始年度早于截止年度。' : response.status >= 500 ? `分析服务暂时不可用（${response.status}），请稍后重试。` : `财务分析接口返回 ${response.status}`);
-        const data = normalizeFinancialAnalysis(await response.json());
-        if (!controller.signal.aborted) { setResponseState(`接口已返回：${data.status}`); setResult(data); }
+        setResponseState(`HTTP ${response.status} 已返回，正在解析分析结果…`);
+        let payload: unknown;
+        try {
+          payload = await response.json();
+        } catch {
+          throw new Error('JSON解析失败：接口返回内容不是有效分析数据。');
+        }
+        const data = normalizeFinancialAnalysis(payload);
+        if (!controller.signal.aborted) {
+          setResult(data);
+          setResponseState('分析结果已解析，正在展示结论、指标和证据。');
+        }
       } catch (failure) {
         if (timedOut) setError('请求超过 20 秒仍未完成，请检查网络或稍后重试。');
         else if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : '财务分析失败');
@@ -129,6 +142,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
       {error && <p className="portal-state error" role="alert">{error}</p>}
       {loading && <p className="portal-state" role="status">正在校验所选年度的财务输入与年报证据，请稍候…</p>}
       {!error && responseState && <p className="portal-state" role="status">{responseState}</p>}
+      {!loading && !error && result && !result.charts.length && !Object.keys(result.metrics).length && !result.evidence.length && <p className="portal-state" role="status">响应中未包含可展示的计算指标或证据，请检查该公司所选年度的来源覆盖。</p>}
     </div>
     {result && <>
       <section className={`panel padded financial-analysis-conclusion ${result.status === 'completed' ? 'verified' : 'review'}`}>
