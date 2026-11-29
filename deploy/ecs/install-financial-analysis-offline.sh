@@ -312,10 +312,14 @@ if result.get('documents', 0) < 25 or result.get('metrics', 0) < 100:
     raise SystemExit(f'Unexpected import coverage: {result}')
 print('PASS import coverage: documents=' + str(result['documents']) + '; metrics=' + str(result['metrics']))
 PY
+curl --noproxy '*' --fail --silent --show-error --max-time 10 \
+  --retry 10 --retry-connrefused --retry-delay 1 \
+  http://127.0.0.1:8081/health >/dev/null
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
   DATABASE_URL="$database_url" \
   FINANCIAL_SOURCE_MANIFEST="$source_manifest_2025" \
   DATA_MODE=real_corpus \
+  QUERY_ENCODER_ENABLED=1 \
   /opt/finsentinel/.venv/bin/python - <<'PY'
 import os
 import json

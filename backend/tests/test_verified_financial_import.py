@@ -159,6 +159,8 @@ def test_offline_installer_syncs_the_full_analysis_company_catalog_idempotently(
     assert 'if existing:' in script
     assert 'store.put(\'companies\'' in script
     assert len(ANALYSIS_COMPANIES) == 31
+    assert 'QUERY_ENCODER_ENABLED=1' in script
+    assert 'http://127.0.0.1:8081/health' in script
     assert "len(body.get('evidence', [])) < 4" not in script
 
 
