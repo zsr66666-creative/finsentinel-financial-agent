@@ -153,7 +153,8 @@ try:
                 raise SystemExit(f'Existing index is partial or conflicts with source PDF: {identity}')
         else:
             missing.append(identity)
-    print('\n'.join(missing))
+    if missing:
+        print('\n'.join(missing))
     print(f'PASS annual index inventory: reports={len(artifacts)} indexed={len(artifacts)-len(missing)} missing={len(missing)}', file=sys.stderr)
 finally:
     engine.dispose()
