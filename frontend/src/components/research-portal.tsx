@@ -8,7 +8,7 @@ import { PortalShell } from '@/components/portal-shell';
 import { PortalIcon } from '@/components/portal-icon';
 import { CatalogStatus, useResearchCatalog } from '@/components/research-catalog';
 import { catalogCompanies, catalogReports, catalogSummary, filterCompanies } from '@/lib/portal.mjs';
-export function SourceRail(){return <aside className="portal-rail" aria-label="研究辅助"><section><span className="portal-kicker">RESEARCH GUIDE</span><h2>让判断回到原文</h2><p>选择公司与报告期，检索候选片段，再核对页码、金额和报表口径。</p><ol><li>确认已入库范围</li><li>定位原文与物理页码</li><li>区分候选证据与复核结论</li></ol><Link href="/evidence">开始查找原文 <span aria-hidden="true">↗</span></Link></section><section className="portal-rail-note"><PortalIcon name="shield"/><h2>关于数据边界</h2><p>目录仅统计实际已索引材料。选页入库不等于全文覆盖，来源校验也不等于人工复核。</p><p>监控、告警和评测样例已独立收纳至演示工作台。</p><Link href="/workbench">打开演示工作台 →</Link></section></aside>;}
+export function SourceRail(){return <aside className="portal-rail" aria-label="研究辅助"><section className="portal-rail-note"><PortalIcon name="shield"/><h2>关于数据边界</h2><p>目录仅统计实际已索引材料。选页入库不等于全文覆盖，来源校验也不等于人工复核。</p><p>监控、告警和评测样例已独立收纳至演示工作台。</p><Link href="/workbench">打开演示工作台 →</Link></section></aside>;}
 function CatalogBrowserContent({kind='companies',compact=false}:{kind?:'companies'|'reports';compact?:boolean}){
  const params=useSearchParams();const routeQuery=params.get('q')??'';
  const catalog=useResearchCatalog();const [industry,setIndustry]=useState('all');const [query,setQuery]=useState('');
