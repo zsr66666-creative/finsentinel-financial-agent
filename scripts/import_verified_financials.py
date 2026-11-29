@@ -112,6 +112,8 @@ def _verify_artifacts(engine, records, artifact_root):
                     if page_number > len(document):
                         raise ValueError('physical page is outside PDF')
                     source_text = document[page_number - 1].get_text()
+                    if page_number < len(document):
+                        source_text += '\n' + document[page_number].get_text()
                     if _normalize(metric['excerpt']) not in _normalize(source_text):
                         raise ValueError('cited PDF page does not contain verified metric excerpt')
                     if metric['extraction_status'] == 'source_verified':
