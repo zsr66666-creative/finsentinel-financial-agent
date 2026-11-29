@@ -86,11 +86,15 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
   const [error, setError] = useState('');
   const [responseState, setResponseState] = useState('');
   const activeRequest = useRef<AbortController | null>(null);
+  const resultAnchor = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => () => activeRequest.current?.abort(), [companyId]);
   useEffect(() => {
     if (result) setResponseState(`分析结果已展示：${result.company_name ?? companyId} · ${result.from_period ?? fromPeriod} 至 ${result.to_period ?? toPeriod}`);
   }, [result, companyId, fromPeriod, toPeriod]);
+  useEffect(() => {
+    if (result || error) resultAnchor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [result, error]);
 
   async function run(from: string, to: string) {
       if (loading) return;
@@ -99,7 +103,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
       activeRequest.current = controller;
       let timedOut = false;
       const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
-      setLoading(true); setError(''); setResult(null); setResponseState('');
+      setLoading(true); setError(''); setResult(null); setResponseState('分析请求已提交，正在校验所选年度…');
       try {
         const query = new URLSearchParams({ from_period: from, to_period: to });
         const response = await authFetch(`/api/v1/companies/${encodeURIComponent(companyId)}/financial-analysis?${query}`, { cache: 'no-store', signal: controller.signal });
@@ -125,7 +129,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
       }
   }
 
-  return <section className="financial-analysis-panel" aria-busy={loading}>
+  return <section ref={resultAnchor} className="financial-analysis-panel" aria-busy={loading}>
     <div className="panel comparison-card">
       <div className="panel-heading"><div><h2>现金流与净利润背离分析</h2><p>当前覆盖 2024FY 与 2025FY。来源按 PDF 哈希、报表项目、年度列、单位、物理页码和原文自动交叉校验；这不代表人工复核。结果标记为“来源校验（自动）”。</p></div></div>
       <div className="financial-analysis-controls">
