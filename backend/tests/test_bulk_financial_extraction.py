@@ -7,10 +7,12 @@ from scripts import import_verified_financials as importer
 from scripts.build_all_verified_financials import extract_page
 
 
-def test_production_corpus_query_excludes_historical_annual_artifacts():
-    source = Path(__file__).resolve().parents[2] / 'scripts' / 'build_all_verified_financials.py'
-    content = source.read_text(encoding='utf-8')
-    assert "a.report_period IN ('2024FY','2025FY')" in content
+def test_corpus_company_set_includes_candidate_only_reports_without_json_union():
+    names = builder._company_names(
+        [{'id': '000100', 'payload': {'name': 'TCL科技'}}],
+        ['000100', '000425', '999999'],
+    )
+    assert names == {'000100': 'TCL科技', '000425': '徐工机械'}
 
 
 def test_extracts_current_and_comparative_year_values_from_split_rows():

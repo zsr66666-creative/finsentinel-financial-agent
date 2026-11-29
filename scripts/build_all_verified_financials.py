@@ -292,20 +292,26 @@ def _report_source(row):
     return row.get('source_url') or '', None
 
 
+def _company_names(companies, candidate_codes):
+    names = {
+        row['id']: row['payload'].get('name')
+        or ANALYSIS_COMPANIES.get(row['id'], {}).get('company_name', row['id'])
+        for row in companies
+    }
+    for code in candidate_codes:
+        if code in ANALYSIS_COMPANIES:
+            names.setdefault(code, ANALYSIS_COMPANIES[code]['company_name'])
+    return names
+
+
 def build(database_url, artifact_root, output, require_complete=False):
     engine = create_engine(database_url)
     try:
         with engine.connect() as conn:
-            companies = conn.execute(text('''SELECT id,payload FROM companies
-                UNION SELECT DISTINCT company_code AS id, '{}'::json AS payload
-                FROM ingestion_artifacts WHERE report_type='annual'
-                  AND report_period IN ('2024FY','2025FY')
-                ORDER BY id''')).mappings().all()
-            company_names = {
-                row['id']: row['payload'].get('name')
-                or ANALYSIS_COMPANIES.get(row['id'], {}).get('company_name', row['id'])
-                for row in companies
-            }
+            companies = conn.execute(text('SELECT id,payload FROM companies ORDER BY id')).mappings().all()
+            candidate_codes = conn.execute(text('''SELECT DISTINCT company_code FROM ingestion_artifacts
+                WHERE report_type='annual' AND report_period IN ('2024FY','2025FY')''')).scalars().all()
+            company_names = _company_names(companies, candidate_codes)
             rows = conn.execute(text('''SELECT a.id,a.sha256,a.company_code,a.report_period,a.report_type,a.artifact_path,
                 COALESCE((SELECT provenance->>'source_url' FROM document_chunk_embeddings d
                           WHERE provenance->>'document_id'=a.id ORDER BY created_at LIMIT 1), '') AS source_url
