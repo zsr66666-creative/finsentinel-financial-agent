@@ -129,7 +129,7 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
       }
   }
 
-  return <section ref={resultAnchor} className="financial-analysis-panel" aria-busy={loading}>
+  return <section className="financial-analysis-panel" aria-busy={loading}>
     <div className="panel comparison-card">
       <div className="panel-heading"><div><h2>现金流与净利润背离分析</h2><p>当前覆盖 2024FY 与 2025FY。来源按 PDF 哈希、报表项目、年度列、单位、物理页码和原文自动交叉校验；这不代表人工复核。结果标记为“来源校验（自动）”。</p></div></div>
       <div className="financial-analysis-controls">
@@ -142,12 +142,13 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
         <button type="button" className="primary-button" disabled={loading || fromPeriod >= toPeriod} onClick={() => {
           void run(fromPeriod, toPeriod);
         }}>{loading ? '计算中…' : '运行可审计分析'}</button>
+        {responseState && <p className="portal-state analysis-inline-status" role="status" aria-live="polite">{responseState}</p>}
       </div>
       {error && <p className="portal-state error" role="alert">{error}</p>}
       {loading && <p className="portal-state" role="status">正在校验所选年度的财务输入与年报证据，请稍候…</p>}
-      {!error && responseState && <p className="portal-state" role="status">{responseState}</p>}
       {!loading && !error && result && !result.charts.length && !Object.keys(result.metrics).length && !result.evidence.length && <p className="portal-state" role="status">响应中未包含可展示的计算指标或证据，请检查该公司所选年度的来源覆盖。</p>}
     </div>
+    <div ref={resultAnchor}>
     {result && <>
       <section className={`panel padded financial-analysis-conclusion ${result.status === 'completed' ? 'verified' : 'review'}`}>
         <span>{result.from_period} – {result.to_period} · {result.status === 'completed' ? '分析结论' : '需人工复核'}</span>
@@ -180,5 +181,6 @@ export function FinancialAnalysisPanel({ companyId, inputs }: { companyId: strin
         })}</ul>
       </section>}
     </>}
+    </div>
   </section>;
 }
