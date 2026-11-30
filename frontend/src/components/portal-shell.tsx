@@ -9,14 +9,13 @@ import { catalogCompanies, chooseCompany, filterCompanies } from '@/lib/portal.m
 const groups=[
  {label:'研究',items:[['/','home','研究首页'],['/companies','companies','公司研究'],['/reports','reports','报告库'],['/evidence','search','原文检索'],['/compare','compare','证据比较']]},
  {label:'演示工作台',items:[['/workbench','dashboard','监控总览'],['/workbench/alerts','alerts','风险告警'],['/workbench/review','review','告警复核'],['/workbench/evals','evals','评测与版本'],['/workbench/data','data','数据质量'],['/workbench/companies','companies','演示公司库']]},
- {label:'个人',items:[['/my-research','reports','我的研究'],['/settings','settings','个人设置']]},
 ];
 function SidebarContent({close}:{close?:()=>void}){
  const pathname=usePathname();return <>
   <Link href="/" className="brand portal-brand" onClick={close}><span className="portal-brand-mark">f<span>.</span></span><span>FinSentinel<small>金融证据研究</small></span></Link>
   <Link className="portal-new" href="/evidence" onClick={close}><span>＋</span> 开始研究</Link>
   <nav aria-label="功能导航">{groups.map(g=><div className="portal-nav-group" key={g.label}><div className="nav-caption">{g.label}</div>{g.items.map(([href,icon,label])=>{const active=pathname===href||(href==='/companies'&&pathname.startsWith('/companies/'));return <Link key={href} href={href} onClick={close} className={`nav-item ${active?'active':''}`} aria-current={active?'page':undefined}><PortalIcon name={icon}/><span>{label}</span></Link>;})}</div>)}</nav>
-  <div className="sidebar-bottom"><p className="portal-sidebar-note">公开材料 · 来源可追溯<br/>研究辅助，不构成投资建议</p><ProfileLink/></div>
+  <div className="sidebar-bottom"><ProfileLink/></div>
  </>;
 }
 export function PortalShell({children,title}:{children:React.ReactNode;title:string}){
