@@ -36,7 +36,7 @@ export function PortalShell({children,title}:{children:React.ReactNode;title:str
       <button type="submit" aria-label="搜索公司" disabled={loading||!!error||!query.trim()}>搜索</button>
       {open&&query.trim()&&<div className="portal-search-results">{loading?<p role="status">正在加载目录…</p>:error?<p role="status">目录暂不可用，请在研究首页重试。</p>:matches.length?<><small>实际已索引公司</small>{matches.map(c=><Link key={c.company_code} href={`/companies/${c.company_code}`} onClick={()=>setOpen(false)}><span>{c.company_name}</span><small>{c.company_code} · {c.industry}</small></Link>)}</>:<p role="status">没有匹配的已索引公司。</p>}</div>}
     </form>
-    <div className="portal-topbar-right"><span className={`portal-catalog-status ${error?'error':''}`}><i/>{loading?'目录加载中':error?'目录未连接':'研究目录已连接'}</span><ProfileLink compact/></div>
+    <nav className="portal-top-nav" aria-label="主要页面"><Link href="/">研究首页</Link><Link href="/companies">公司研究</Link><Link href="/reports">报告库</Link><Link href="/evidence">原文检索</Link><Link href="/compare">证据比较</Link></nav><div className="portal-topbar-right"><span className={`portal-catalog-status ${error?'error':''}`}><i/>{loading?'目录加载中':error?'目录未连接':'研究目录已连接'}</span><ProfileLink compact/></div>
   </header><div className="portal-breadcrumb"><Link href="/">研究首页</Link>{pathname!=='/'&&<><span>/</span><span>{title}</span></>}</div>{children}</main>
  </div>;
 }
