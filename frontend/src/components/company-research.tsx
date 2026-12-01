@@ -55,11 +55,11 @@ export function CompanyResearch({ companyId, initialCompany = null, initialAnaly
   const shownAlerts = alerts.filter(row => period === 'all' || row.period === period);
   const indexedOnly = company?.data_mode === 'real_pdf_candidates';
   const demo = company && !['real', 'real_corpus', 'reviewed_real_pdf', 'real_pdf_candidates'].includes(company.data_mode);
-  return <PortalShell title={company?.name ?? "公司研究"}><div className="content company-research">
-    <div className="page-heading"><div><div className="eyebrow">COMPANY RESEARCH</div><h1>{company?.name ?? '公司研究'}</h1><p>{companyId} · {company?.industry ?? company?.sector ?? '行业待标注'}</p></div><Link className="secondary-button" href="/companies">返回公司库</Link></div>
-    {loading && <p role="status">正在加载公司数据…</p>}
+  return <PortalShell title={company?.name ?? "公司研究"}><div className="content portal-content company-research">
+    <header className="company-workspace-header"><div><span className="portal-kicker">COMPANY WORKSPACE</span><h1>{company?.name ?? '公司研究'}</h1><p><span className="company-code">{companyId}</span><span>{company?.industry ?? company?.sector ?? '行业待标注'}</span></p></div><div className="company-header-actions"><FavoriteButton kind="company" companyCode={companyId}/><Link className="portal-icon-button" href="/companies" aria-label="返回公司库"><span aria-hidden="true">←</span></Link></div></header>
+    {loading && <p className="company-load-state" role="status">正在加载公司数据…</p>}
     {error && <div className="notice error" role="alert">{error}<button onClick={() => setRetry(v => v + 1)}>重新加载</button></div>}
-    {company && <><FavoriteButton kind="company" companyCode={companyId}/><div className={`mode-banner ${demo ? 'synthetic-banner' : ''}`}><strong>{demo ? '演示 / 未验证真实来源' : '真实公开材料'}</strong><span>数据模式：{company.data_mode ?? '未标注'}。接入 API 不代表财务数据已经真实来源复核。</span></div>
+    {company && <><section className="company-facts" aria-label="公司研究数据概览"><div><small>数据模式</small><strong>{company.data_mode ?? '未标注'}</strong></div><div><small>已加载报告期</small><strong>{periods.length || '—'}</strong></div><div><small>财务指标记录</small><strong>{loading ? '…' : metrics.length}</strong></div><div><small>风险告警</small><strong>{loading ? '…' : alerts.length}</strong></div></section><div className={`mode-banner ${demo ? 'synthetic-banner' : ''}`}><strong>{demo ? '演示 / 未验证真实来源' : '真实公开材料'}</strong><span>数据模式：{company.data_mode ?? '未标注'}。接入 API 不代表财务数据已经真实来源复核。</span></div>
     {warning && <div className="notice error" role="alert">{warning}<button onClick={() => setRetry(v => v + 1)}>重试</button></div>}
     {['002555', '002230'].includes(companyId) && <VerifiedFinancials key={companyId} companyCode={companyId} />}
     <FinancialAnalysisPanel key={companyId} companyId={companyId} inputs={metrics} initialAnalysis={initialAnalysis} initialError={initialAnalysisError} />
