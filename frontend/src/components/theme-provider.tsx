@@ -4,11 +4,11 @@ import { normalizeTheme, resolveTheme, themeKey } from '@/lib/theme.mjs';
 type Preference = 'system' | 'light' | 'dark';
 const Context = createContext<{ preference: Preference; choose: (value: Preference) => void; storageError: boolean }>({ preference: 'system', choose() {}, storageError: false });
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [preference, setPreference] = useState<Preference>('system');
+  const [preference, setPreference] = useState<Preference>('light');
   const [storageError, setStorageError] = useState(false);
   useEffect(() => {
-    try { setPreference(normalizeTheme(localStorage.getItem(themeKey))); } catch { setStorageError(true); }
-    const sync = (event: StorageEvent) => { if (event.key === themeKey || event.key === null) setPreference(normalizeTheme(event.newValue)); };
+    try { setPreference(normalizeTheme(localStorage.getItem(themeKey) ?? 'light')); } catch { setStorageError(true); }
+    const sync = (event: StorageEvent) => { if (event.key === themeKey || event.key === null) setPreference(normalizeTheme(event.newValue ?? 'light')); };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
@@ -19,7 +19,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => media.removeEventListener('change', apply);
   }, [preference]);
   function choose(value: Preference) { setPreference(value); try { localStorage.setItem(themeKey, value); setStorageError(false); } catch { setStorageError(true); } }
-  return <Context.Provider value={{ preference, choose, storageError }}>{children}<div className="theme-dock"><ThemeControl /></div></Context.Provider>;
+  return <Context.Provider value={{ preference, choose, storageError }}>{children}</Context.Provider>;
 }
 export function ThemeControl() {
   const { preference, choose, storageError } = useContext(Context);

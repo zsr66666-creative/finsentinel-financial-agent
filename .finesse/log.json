@@ -84,5 +84,13 @@
     "palette": "existing neutral research portal + semantic review badges",
     "shell": "existing company research page",
     "brief": "Independent source-bound review panel, explicit decisions, bounded immutable history, per-submission credential, Markdown/JSON download. Preserve dark/mobile and actual source boundaries. Browser/cloud acceptance pending."
+  },
+  {
+    "date": "2026-12-01",
+    "target": "Approved cream sidebar and rounded portal",
+    "register": "product",
+    "palette": "cream yellow rail and lavender white workspace",
+    "shell": "full-width header with narrow fixed rail and rounded workspace",
+    "brief": "Implemented approved static previews, bundled OFL Resource Han Rounded, migrated old theme namespace to default light, replaced fake coverage percent with catalog counts. Browser fixtures verified six routes, font load, theme migration, company filtering, mobile drawer and overflow. Production build and 81 tests passed."
   }
 ]

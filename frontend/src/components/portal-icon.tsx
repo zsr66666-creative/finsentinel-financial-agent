@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 const paths:Record<string,string>={
+ palette:'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-4c-1-1 0-3 2-3h2a3 3 0 0 0 3-3c0-4-4-8-9-8M7 9h.01M11 6h.01M16 7h.01M6 14h.01',
  home:'m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
  companies:'M3 21h18M5 21V6h9v15M14 10h5v11M8 9h3M8 13h3M8 17h3M16 13h1M16 17h1',
  reports:'M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h8',
