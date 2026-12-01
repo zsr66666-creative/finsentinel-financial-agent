@@ -100,5 +100,13 @@
     "palette": "cream rail; lavender white; blue periods, purple industries, teal indexed state, warm gold reports",
     "shell": "existing full width topbar and narrow rail; three column outlined company cards",
     "brief": "Live catalog periods and counts retained, wrapping chips and coloured industry badges; search-first filter hierarchy, source and company links preserved. UI fixtures checked combined filters, empty state, eight periods, dark theme, and 1600/1024/768/390px overflow."
+  },
+  {
+    "date": "2026-12-01",
+    "target": "Company library pagination",
+    "register": "product",
+    "palette": "existing cream/lavender with purple rounded controls",
+    "shell": "company cards: 12 per page, full catalog filters before pagination",
+    "brief": "Accessible previous/next and bounded page numbers; filter changes reset first page, count announces range, page changes scroll/focus count. 84 frontend tests/build passed. Browser 31-company fixtures verified 12/12/7 without gaps, full-catalog search, filter resets, empty state, mobile/dark and report-view preservation."
   }
 ]
