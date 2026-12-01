@@ -92,5 +92,13 @@
     "palette": "cream yellow rail and lavender white workspace",
     "shell": "full-width header with narrow fixed rail and rounded workspace",
     "brief": "Implemented approved static previews, bundled OFL Resource Han Rounded, migrated old theme namespace to default light, replaced fake coverage percent with catalog counts. Browser fixtures verified six routes, font load, theme migration, company filtering, mobile drawer and overflow. Production build and 81 tests passed."
+  },
+  {
+    "date": "2026-12-01",
+    "target": "Approved company card borders and semantic colours",
+    "register": "product",
+    "palette": "cream rail; lavender white; blue periods, purple industries, teal indexed state, warm gold reports",
+    "shell": "existing full width topbar and narrow rail; three column outlined company cards",
+    "brief": "Live catalog periods and counts retained, wrapping chips and coloured industry badges; search-first filter hierarchy, source and company links preserved. UI fixtures checked combined filters, empty state, eight periods, dark theme, and 1600/1024/768/390px overflow."
   }
 ]
