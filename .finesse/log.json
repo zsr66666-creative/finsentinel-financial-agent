@@ -108,5 +108,13 @@
     "palette": "existing cream/lavender with purple rounded controls",
     "shell": "company cards: 12 per page, full catalog filters before pagination",
     "brief": "Accessible previous/next and bounded page numbers; filter changes reset first page, count announces range, page changes scroll/focus count. 84 frontend tests/build passed. Browser 31-company fixtures verified 12/12/7 without gaps, full-catalog search, filter resets, empty state, mobile/dark and report-view preservation."
+  },
+  {
+    "date": "2026-12-02",
+    "target": "Centered global header search",
+    "register": "product",
+    "palette": "existing cream/lavender",
+    "shell": "remove duplicate top navigation; balanced side columns around 760px centered search",
+    "brief": "Approved screenshot layout. Responsive mobile icon brand and flexible search. 84 tests/build passed; browser fixtures checked eight widths 320–2372px, centered desktop search, no overlap/overflow, exact/fallback search navigation, mobile drawer and theme."
   }
 ]
