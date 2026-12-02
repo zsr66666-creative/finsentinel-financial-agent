@@ -48,4 +48,3 @@ test('financial analysis review state explains when calculation inputs are not v
   assert.match(source, /尚无已核验财务输入/);
   assert.match(source, /无法计算/);
 });
-
