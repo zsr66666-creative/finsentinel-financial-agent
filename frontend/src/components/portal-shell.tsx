@@ -31,6 +31,7 @@ export function PortalShell({children,title}:{children:React.ReactNode;title:str
   <a className="portal-skip" href="#portal-main">跳到主要内容</a>
   <header className="topbar portal-topbar">
     <div className="portal-topbar-brand"><button type="button" className="portal-menu-button" ref={menu} aria-label="打开导航" onClick={()=>dialog.current?.showModal()}><PortalIcon name="menu"/></button><Link href="/" className="brand portal-brand"><span className="portal-brand-mark">f<span>.</span></span><span>FinSentinel<small>金融证据研究</small></span></Link></div>
+    <nav className="portal-top-nav" aria-label="主要页面"><Link href="/">概览</Link><Link href="/companies">公司研究</Link><Link href="/reports">报告库</Link><Link href="/evidence">原文检索</Link><Link href="/compare">证据比较</Link></nav>
     <form className="portal-global-search" role="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}} onSubmit={e=>{e.preventDefault();if(!query.trim())return;const company=chooseCompany(companies,query);setOpen(false);router.push(company?`/companies/${encodeURIComponent(company.company_code)}`:`/companies?q=${encodeURIComponent(query.trim())}`);}}>
       <PortalIcon name="search"/><input type="search" aria-label="搜索已索引公司名称或代码" placeholder={loading?'正在加载研究范围…':'搜索公司名称或股票代码'} value={query} onFocus={()=>setOpen(true)} onKeyDown={e=>{if(e.key==='Escape')setOpen(false);}} onChange={e=>{setQuery(e.target.value);setOpen(true);}}/>
       <button type="submit" aria-label="搜索公司" disabled={loading||!!error||!query.trim()}>搜索</button>
