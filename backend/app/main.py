@@ -372,6 +372,11 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
             raise HTTPException(422, str(exc)) from exc
         return result
 
+    @app.get('/api/v1/financial-comparison')
+    def financial_comparison():
+        from app.financial_comparison import build_comparison
+        return build_comparison(store)
+
     @app.get('/api/v1/companies/{company_id}/financial-analysis')
     def financial_analysis(company_id: str, from_period: str, to_period: str):
         company = store.get('companies', company_id)

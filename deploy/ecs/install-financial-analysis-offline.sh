@@ -213,7 +213,7 @@ chown -R finsentinel:finsentinel "$release"
 sudo -u finsentinel env NEXT_PUBLIC_API_URL='' NEXT_TELEMETRY_DISABLED=1 \
   bash -c 'cd "$1" && npm ci --cache /var/lib/finsentinel/npm-cache && npm test && npx tsc --noEmit && npm run build' _ "$release/frontend"
 sudo -u finsentinel env PYTHONPATH="$release/backend:$release" \
-  bash -c 'cd "$1" && /opt/finsentinel/.venv/bin/python -m pytest backend/tests/test_verified_financial_import.py backend/tests/test_bulk_financial_extraction.py backend/tests/test_bulk_financial_import.py backend/tests/test_financial_analysis_api.py backend/tests/test_financial_analysis_contract.py -q -p no:cacheprovider' _ "$release"
+  bash -c 'cd "$1" && /opt/finsentinel/.venv/bin/python -m pytest backend/tests/test_verified_financial_import.py backend/tests/test_bulk_financial_extraction.py backend/tests/test_bulk_financial_import.py backend/tests/test_financial_analysis_api.py backend/tests/test_financial_analysis_contract.py backend/tests/test_financial_comparison.py -q -p no:cacheprovider' _ "$release"
 available_kib="$(df -Pk / | awk 'NR==2 {print $4}')"
 [[ "$available_kib" -ge "$((database_mib * 1024 + 524288))" ]] || {
   echo 'Insufficient space remains for database backup and frontend switch; aborting before backup.' >&2
@@ -329,6 +329,10 @@ app = create_app(database_url=os.environ['DATABASE_URL'])
 manifest = json.loads(open(os.environ['FINANCIAL_SOURCE_MANIFEST'], encoding='utf-8').read())
 codes = [item['company_code'] for item in manifest['items']]
 with TestClient(app) as client:
+    comparison = client.get('/api/v1/financial-comparison').json()
+    if len(comparison.get('items', [])) != 29 or {x['company_id'] for x in comparison.get('excluded', [])} != {'000425', '002600'}:
+        raise SystemExit(f'Comparison source acceptance failed: {comparison}')
+    print('PASS comparison: 29 source-linked companies; 2 quarantined')
     catalog_response = client.get('/api/v1/evidence/scopes')
     if catalog_response.status_code != 200:
         raise SystemExit(f'Annual report retrieval catalog unavailable: {catalog_response.text}')

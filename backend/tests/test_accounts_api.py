@@ -15,6 +15,7 @@ def account_client(tmp_path,monkeypatch):
 def test_auth_boundaries(account_client):
     c,service=account_client
     assert c.get('/api/v1/companies').status_code==401
+    assert c.get('/api/v1/financial-comparison').status_code==401
     assert c.post('/api/v1/auth/login',json={'username':'admin','password':'temporary password'}).status_code==403
     login=c.post('/api/v1/auth/login',headers={'Origin':'http://testserver'},json={'username':'admin','password':'temporary password'})
     assert login.status_code==200
@@ -26,6 +27,7 @@ def test_auth_boundaries(account_client):
     login=c.post('/api/v1/auth/login',headers={'Origin':'http://testserver'},json={'username':'admin','password':'permanent password'})
     assert login.status_code==200
     assert c.get('/api/v1/companies').status_code==200
+    assert c.get('/api/v1/financial-comparison').status_code==200
     assert c.post('/api/v1/auth/profile',headers={'Origin':'http://testserver'},json={'nickname':'New','avatar':None}).status_code==403
     service.create_user('viewer','temporary password','viewer','Viewer')
     c.post('/api/v1/auth/login',headers={'Origin':'http://testserver'},json={'username':'viewer','password':'temporary password'})

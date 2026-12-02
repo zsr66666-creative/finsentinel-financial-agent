@@ -34,3 +34,14 @@
 本地提交与构建离线包不代表 ECS 部署已完成。需将包传到服务器，核验打包输出的 SHA-256 后从 root shell 执行专用 installer。只有日志同时出现 `inserted=4`（首次部署）或 `existing=4`（重复运行）、`PASS post-import API`、`PASS nginx company 000157 page response`、`PASS deployment`，且五个核心服务均 active，才记为 000157 ECS 发布验收通过。浏览器登录后检查 000157 公司页的两个年度、图表、四项输入和四条 PDF 来源仍属于独立人工验收。
 
 不得把合成测试值、RAG 证据片段或验收目标写成实际财务结论。
+
+
+## 2026-12-03 comparison workspace (v14)
+
+Audit overview no longer embeds the report-library company directory. Alert directory (12/page), financial comparison and existing evidence/review tabs share one workspace. Comparison includes 12-company paging, source-linked 2024/2025 paired bars and Decimal changes; selected company 2023–2025 bars; 2025 symmetric-log scatter with separated labels and leader lines. Charts are native HTML/SVG and preserve the approved cream/purple theme with larger typography.
+
+`GET /api/v1/financial-comparison` follows existing session authorization. Only unique consolidated-CNY, source/human-verified records with matching company/period/filing hash/page/excerpt are included. Delta uses Decimal; percentage YoY is shown only for a positive base. Original money is available in source details, while plotted positions use approximate numbers. No profit-quality ratio or risk rating is inferred from these plots.
+
+000425 and 002600 remain quarantined in this comparison due to unresolved table extraction/restatement-column issues. No numeric series is returned for them. Existing importer/analysis is unchanged; this feature does not repair those upstream records. Current snapshot acceptance:29 included /2 quarantined,186 source metrics over31 companies. Source linkage is automated verification, not a human audit.
+
+Local validation:88 frontend tests, production build, financial/import/auth backend regressions; browser API-fixture checks for12/12/7company paging,12/12/1alert paging, filters, sources, quarantine, scatter interaction/label clearance, eight widths320–2372,dark/collapsed shell,503/retry/empty. Run `scripts/verify_financial_comparison.py` with `COMPARISON_TEST_FIXTURE` pointing to the API JSON snapshot and frontend at127.0.0.1:3201. Fixture checks do not establish authenticated public-browser acceptance. Installer additionally asserts29/2against the deployed database before frontend switch.
