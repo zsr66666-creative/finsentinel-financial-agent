@@ -10,7 +10,6 @@ import { catalogCompanies, chooseCompany, filterCompanies } from '@/lib/portal.m
 const groups=[
  {label:'研究工作台',items:[['/','home','研究首页'],['/companies','companies','公司研究'],['/reports','reports','报告库']]},
  {label:'常规',items:[['/evidence','search','原文检索'],['/compare','compare','证据比较'],['/workbench','dashboard','审计总览'],['/workbench/alerts','alerts','风险告警']]},
- {label:'数据质量',items:[['/workbench/data','data','数据覆盖'],['/workbench/review','review','待复核项目'],['/workbench/evals','evals','评测与版本']]},
  {label:'个人',items:[['/my-research','reports','我的研究'],['/settings','settings','账户设置']]},
 ];
 function SidebarContent({close,collapsed=false}:{close?:()=>void;collapsed?:boolean}){
