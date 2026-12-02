@@ -93,3 +93,22 @@ html[data-theme=dark]{--catalog-blue:#92c9ec;--catalog-blue-soft:#283e52;--catal
 
 /* Reader: retain the research portal surfaces and typography. */
 .reader-layout{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:20px;align-items:start}.reader-source{padding:24px;min-width:0}.reader-source h2{font-size:18px}.reader-source h3{font-size:14px;margin-top:24px}.reader-source code,.reader-source details p{overflow-wrap:anywhere}.reader-excerpt{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto;line-height:1.8}.reader-hint{font-size:12px;color:var(--muted);line-height:1.7}.reader-document{overflow:hidden;min-width:0}.reader-controls{display:flex;gap:10px;padding:16px;align-items:center;flex-wrap:wrap}.reader-controls label{display:flex;align-items:center;gap:8px;margin:0}.reader-controls input{width:80px;margin:0;min-height:40px}.reader-document iframe{display:block;width:100%;height:78vh;min-height:560px;border:0;background:var(--surface)}@media(max-width:1000px){.reader-layout{grid-template-columns:1fr}.reader-source{padding:20px}.reader-excerpt{max-height:220px}.reader-document iframe{height:70vh;min-height:420px}}
+
+/* Collapsible desktop rail; mobile navigation remains a modal drawer. */
+@media(min-width:761px){
+ .portal-sidebar{transition:width .18s ease,padding .18s ease}
+ .portal-main{transition:margin-left .18s ease,width .18s ease}
+ .portal-sidebar-collapsed .portal-sidebar{width:72px;padding-inline:10px}
+ .portal-sidebar-collapsed .portal-main{margin-left:72px;width:calc(100% - 72px)}
+ .portal-sidebar-collapsed .portal-sidebar .nav-caption,
+ .portal-sidebar-collapsed .portal-sidebar .nav-item>span{display:none}
+ .portal-sidebar-collapsed .portal-sidebar .portal-new{justify-content:center;min-height:44px;padding:8px}
+ .portal-sidebar-collapsed .portal-sidebar .nav-item{justify-content:center;padding:10px;min-height:44px}
+ .portal-sidebar-collapsed .portal-sidebar .portal-nav-group{margin-bottom:16px}
+ .portal-sidebar-collapsed .portal-sidebar .sidebar-bottom{display:grid;place-items:center}
+}
+.portal-menu-button{min-width:40px;min-height:40px}
+.portal-sidebar .profile-shortcut{display:grid;place-items:center;width:44px;height:44px;border-radius:14px}
+.portal-global-search>button:disabled{cursor:default}
+.portal-global-search>button[aria-busy=true]{cursor:wait}
+@media(prefers-reduced-motion:reduce){.portal-sidebar,.portal-main{transition:none}}

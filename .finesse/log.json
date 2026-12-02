@@ -116,5 +116,13 @@
     "palette": "existing cream/lavender",
     "shell": "remove duplicate top navigation; balanced side columns around 760px centered search",
     "brief": "Approved screenshot layout. Responsive mobile icon brand and flexible search. 84 tests/build passed; browser fixtures checked eight widths 320–2372px, centered desktop search, no overlap/overflow, exact/fallback search navigation, mobile drawer and theme."
+  },
+  {
+    "date": "2026-12-02",
+    "target": "Sidebar collapse and search cursor fix",
+    "register": "product",
+    "palette": "existing cream/lavender",
+    "shell": "72px collapsed rail, 206px expanded rail; mobile drawer retained",
+    "brief": "Desktop menu toggles rail with local preference; accessible icon labels and reduced motion. Empty disabled search uses default cursor; only active catalog loading shows wait. Browser fixture regression covers hover, suggestions, navigation, persistence and responsive layout."
   }
 ]
