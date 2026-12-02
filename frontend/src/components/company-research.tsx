@@ -63,10 +63,10 @@ export function CompanyResearch({ companyId, initialCompany = null, initialAnaly
     {warning && <div className="notice error" role="alert">{warning}<button onClick={() => setRetry(v => v + 1)}>重试</button></div>}
     {['002555', '002230'].includes(companyId) && <VerifiedFinancials key={companyId} companyCode={companyId} />}
     <FinancialAnalysisPanel key={companyId} companyId={companyId} inputs={metrics} initialAnalysis={initialAnalysis} initialError={initialAnalysisError} />
-    {!indexedOnly && <EvidenceSearch key={companyId} companyCode={companyId} />}
     {indexedOnly ? <><p className="review-callout">上方财务核对与下方候选原文检索分别展示。检索仅覆盖实际已索引页，尚未建立人工复核的风险结论，不以缺失值代替零。</p><EvidenceSearch key={companyId} companyCode={companyId} /></> : <>
     <section className="panel comparison-card"><div className="panel-heading"><div><h2>研究范围</h2><p>各报告期分别展示，币种和单位以原记录为准。</p></div><label>报告期 <select aria-label="公司报告期" value={period} onChange={e => setPeriod(e.target.value)}><option value="all">全部报告期</option>{periods.map(p => <option key={p}>{p}</option>)}</select></label></div><p>市场：{company.market ?? company.exchange ?? '未标注'} · 行业：{company.industry ?? company.sector ?? '未标注'}</p></section>
     <FinancialMetricSources key={companyId} rows={shownMetrics} loading={loading} />
+    <EvidenceSearch key={companyId} companyCode={companyId} />
     <section className="panel comparison-card"><div className="panel-heading"><h2>公司风险告警</h2><span>{shownAlerts.length} 条</span></div>{shownAlerts.map((row, index) => <article className="evidence-card" key={row.id ?? index}><h3>{row.title ?? row.rule_name ?? row.id}</h3><p>{row.summary ?? row.description ?? '请回到工作台查看告警详情与人工复核记录。'}</p><small>{row.period} · 等级 {row.severity ?? '未标注'} · 状态 {row.status ?? '待复核'}</small></article>)}{!loading && !shownAlerts.length && <p className="empty">当前报告期未返回告警，不代表没有财务风险。</p>}<Link className="secondary-button" href="/workbench/review">前往工作台复核</Link></section>
     </>}
     </>}

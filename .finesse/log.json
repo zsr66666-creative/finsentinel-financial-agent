@@ -124,5 +124,13 @@
     "palette": "existing cream/lavender",
     "shell": "72px collapsed rail, 206px expanded rail; mobile drawer retained",
     "brief": "Desktop menu toggles rail with local preference; accessible icon labels and reduced motion. Empty disabled search uses default cursor; only active catalog loading shows wait. Browser fixture regression covers hover, suggestions, navigation, persistence and responsive layout."
+  },
+  {
+    "date": "2026-12-03",
+    "target": "Company financial collections and evidence comparison",
+    "register": "product",
+    "palette": "preserved cream navigation and lavender/teal content",
+    "shell": "period playlist with current details; compact search and candidate/detail workspace",
+    "brief": "Approved mockup implemented. Max two original candidates in side-by-side comparison; exact values, source actions, scope checks retained. 86 tests, build, fixture browser widths and failure paths passed. ECS/manual acceptance pending."
   }
 ]
