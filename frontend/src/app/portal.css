@@ -234,3 +234,28 @@ html[data-theme=dark]{--catalog-blue:#92c9ec;--catalog-blue-soft:#283e52;--catal
 @media(min-width:2100px){.fc-charts{grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr);align-items:start}.fc-chart-scroll>svg{min-width:480px}.fc-scatter .fc-chart-scroll>svg{min-width:680px}}
 @media(max-width:1200px){.audit-workspace{grid-template-columns:minmax(0,1fr)}.audit-workspace .alerts-panel{position:static}.audit-workspace .alert-row{grid-template-columns:1fr 90px 90px}.audit-workspace .alert-row-main{grid-column:auto}.audit-workspace .filters .search{flex:1}.audit-workspace .filters select{width:auto}.audit-workspace .alert-list{max-height:520px;overflow:auto}}
 @media(max-width:600px){.financial-comparison{padding:18px 14px;border-radius:18px}.fc-heading h2{font-size:25px}.fc-heading p{font-size:13px}.fc-table-heading input{width:100%}.fc-table-heading small{display:block;margin:8px 0 0}.fc-chart{padding:16px 10px}.fc-sources>div{grid-template-columns:1fr}.audit-workspace .alert-row{grid-template-columns:1fr auto}.audit-workspace .alert-row-main{grid-column:1/-1}.fc-analysis-heading select{width:100%}}
+
+
+/* Approved report card boundaries and information hierarchy. */
+:root{--report-border:#cdb5df;--report-shadow:#65458209;--report-purple:#704197;--report-purple-bg:#f1e8f9;--report-purple-border:#dac8e9;--report-blue:#426e83;--report-blue-bg:#eef5f9;--report-blue-border:#cfdfeb}
+html[data-theme=dark]{--report-border:#725b86;--report-shadow:#140d2126;--report-purple:#dfb8f4;--report-purple-bg:#44314f;--report-purple-border:#715581;--report-blue:#b5d5e4;--report-blue-bg:#2b3c45;--report-blue-border:#4b6d7d}
+.portal-report-list{gap:20px;align-items:stretch}
+.portal-report-row{position:relative;background:var(--panel);border:1.5px solid var(--report-border);border-radius:20px;padding:24px;gap:0;box-shadow:0 4px 15px var(--report-shadow);overflow:hidden}
+.portal-report-icon{position:absolute;top:24px;left:24px;width:38px;height:38px;border-radius:12px;border:1px solid var(--border-strong);background:var(--accent-soft)}
+.portal-report-body{display:flex;flex-direction:column;height:100%}
+.portal-report-body h3{padding-left:51px;min-height:39px;display:flex;align-items:center;font-size:17px;font-weight:600;line-height:1.5;margin:0 0 16px}
+.portal-report-body>p{font-size:13px;color:var(--ink-soft);margin:0 0 16px;line-height:1.8}
+.portal-report-tags{display:flex;flex-wrap:wrap;gap:8px;padding:14px;background:var(--panel-soft);border:1px solid var(--border-strong);border-radius:13px;margin:0 0 13px}
+.portal-report-tags>span{font-size:12px;padding:4px 8px;background:var(--panel);border-color:var(--border-strong);border-radius:7px;color:var(--ink-soft);line-height:1.6}
+.portal-report-tags>span:first-child{color:var(--report-purple);background:var(--report-purple-bg);border-color:var(--report-purple-border)}
+.portal-report-tags>span:nth-child(2){color:var(--report-blue);background:var(--report-blue-bg);border-color:var(--report-blue-border)}
+.portal-report-tags>span:last-child{background:transparent;border:0;padding:1px 0;width:100%;color:var(--muted);font-size:11px}
+.portal-report-body details{font-size:12px;border-bottom:1px solid var(--border-strong);margin-bottom:14px;padding-bottom:10px;flex:1;color:var(--ink-soft)}
+.portal-report-body summary{min-height:34px;display:list-item}
+.portal-report-body>.portal-text-link{display:inline-flex;justify-content:center;min-height:44px;padding:4px 12px;margin:4px 0;border-radius:9px;font-size:13px;border:1px solid var(--border-strong);color:var(--report-purple);background:var(--panel)}
+.portal-report-body>.portal-text-link:first-of-type{background:var(--report-purple-bg);border-color:var(--report-purple-border);color:var(--report-purple)}
+@media(max-width:760px){.portal-report-row{padding:20px}.portal-report-icon{top:20px;left:20px}.portal-report-body h3{font-size:16px}}
+
+@media(hover:hover){.portal-report-row:hover{border-color:var(--accent)}.portal-report-body>.portal-text-link:hover{background:var(--accent-soft);color:var(--report-purple)}}
+.portal-report-body a:focus-visible,.portal-report-body summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.portal-report-body>.portal-text-link:active{background:var(--panel-muted)}
