@@ -11,10 +11,11 @@
 - [公司研究](https://120.24.108.60/companies)：搜索公司、浏览报告年度并运行可审计分析。
 - [报告库](https://120.24.108.60/reports)：查看已索引报告与来源。
 - [原文检索](https://120.24.108.60/evidence)：按公司和报告期查找原文证据。
+- [审计总览](https://120.24.108.60/workbench)：分页核对跨公司财务数据、图表及来源。
 
 需要登录的功能，请使用管理员分配的账号。下方本地启动说明供开发、调试或自行部署使用。
 
-> 当前进展（2026-12-02）：31 家公司两年度年报的采集、索引与可审计分析流程，暖黄色侧栏与紫白研究界面，公司库每页 12 家，以及居中全局搜索。ECS 验收证据与本地检查分别记录，详见[更新记录](CHANGELOG.md)和[发布说明](docs/releases/2026-12-02-research-portal.md)。项目用于研究辅助，不构成投资建议。
+> 当前进展（2026-12-03）：侧栏支持伸缩，公司库与报告库每页 12 项；公司指标按年度组成合集，候选证据支持并排比较，审计总览提供来源绑定的财务图表与分页。新对比工作区纳入 29 家公司，另 2 家待核验。部署证据及数据边界见[更新记录](CHANGELOG.md)和[发布说明](docs/releases/2026-12-03-comparison-and-report-pagination.md)。项目用于研究辅助，不构成投资建议。
 
 ## 能做什么
 
@@ -26,8 +27,10 @@
 - **我的研究**：按账号保存公司、证据快照与私人备注，记录研究入口，历史问题预填后可重新执行。
 - **原文阅读**：从证据打开已登记且哈希匹配的服务器PDF，按物理页定位，保留摘录和来源标识。
 - **研究报告**：下载 Markdown 或 JSON，包含原始期间、精确金额、原文定位、PDF 哈希和当前复核状态。
-- **演示工作台**：保留监控、规则与 Agent 分析、告警反馈、评测和数据质量工具，合成样例不作为真实财务结论。
-- **界面**：暖黄色分组侧栏、紫白工作区、带 OFL 授权的圆体字体；公司卡片使用行业、报告年度和检索状态配色。公司库每页 12 家，支持页码/上一页/下一页；搜索与行业筛选作用于完整已索引目录，筛选后回到第一页。顶部全局搜索居中加宽，移动端自适应；支持浅色/暗色/跟随系统及账号设置。
+- **审计与财务对比**：年度金额配对条形图、三年度趋势及对称对数散点图，提供原始金额、增减额、正基期同比和来源定位；公司及告警每页 12 项。仅比较归母净利润与合并经营现金流，不据此自动推断风险。
+- **指标合集与候选证据**：公司指标按年度切换；候选证据可并排核对期间、口径、摘录与来源。
+- **演示工具**：保留规则与 Agent 分析、告警反馈及权限控制的管理工具；侧栏已移除“数据质量”三个入口，底层路由仍保留。合成样例不作为真实财务结论。
+- **界面**：暖黄色分组侧栏、紫白工作区、带 OFL 授权的圆体字体；公司卡片使用行业、报告年度和检索状态配色。公司库每页 12 家，支持页码/上一页/下一页；搜索与行业筛选作用于完整已索引目录，筛选后回到第一页。报告库同样每页 12 份，筛选后回到第一页。桌面侧栏可伸缩并记住偏好，移动端使用抽屉导航。顶部全局搜索居中加宽，修正空闲时的加载光标，移动端自适应；支持浅色/暗色/跟随系统及账号设置。
 
 研究流程：
 
@@ -38,7 +41,7 @@
 ## 真实数据覆盖
 
 - 配置公司目录共 31 家，见 [research_companies.py](backend/app/research_companies.py)。公司登记、报告索引和数值分析分别校验，登记信息本身不代表报告已导入。
-- 年报来源清单覆盖 2024FY、2025FY，见 [2024 清单](data/manifests/financial-analysis-2024-source-manifest.json)及 [2025 清单](data/manifests/financial-analysis-2025-source-manifest.json)。ECS 的 v8 最终日志记录了 62 份报告、186 项财务记录，以及 31 家公司的年度检索与分析检查通过；这是当次部署证据，不代表实时状态或所有输入均已人工复核。
+- 年报来源清单覆盖 2024FY、2025FY，见 [2024 清单](data/manifests/financial-analysis-2024-source-manifest.json)及 [2025 清单](data/manifests/financial-analysis-2025-source-manifest.json)。已采集 62 份报告与 186 项提取记录（包含比较列年度）；最新 v16 对比验收纳入 29 家、隔离 2 家。徐工机械（000425）、领益智造（002600）存在跨行数值或调整前后列歧义，新对比接口不返回其数值序列；原导入器和旧分析接口并未因此完成修复。部署快照见[发布说明](docs/releases/2026-12-03-comparison-and-report-pagination.md)，自动来源校验不等于人工数值审计。
 - 页面实际覆盖以 `/api/v1/evidence/scopes` 返回的报告、物理页码及片段数为准。**选页索引不是全文覆盖**；某公司的其他年度只在真实索引存在时显示。
 - 自动来源校验检查 PDF 哈希、表格、单位、期间、物理页与原文；人工核验是另一种状态。任一状态缺失或输入冲突时不生成数值结论。
 - Task 11/12 的固定财务比较契约仍与现金流/净利润分析分开；它们的公司、期间和口径限制见对应接口文档。立讯 2026H1 的既有本地 PDF 证据路径详见[既有比较接口](docs/week04-comparison-api.md)。
@@ -46,9 +49,13 @@
 
 ## 界面预览
 
-![公司研究页与居中全局搜索](docs/images/research-portal-centered-search.png)
+![公司库与伸缩侧栏](docs/images/research-portal-companies-2026-12-03.png)
 
-本地浏览器截图，使用六家公司 API 测试数据展示布局；数量、报告年度与状态不作为生产数据覆盖证明。字体优先采用系统圆体，并提供开源 Resource Han Rounded 回退，授权见 [字体许可证](frontend/public/fonts/ResourceHanRounded-LICENSE.md)。
+![报告库](docs/images/research-portal-reports-2026-12-03.png)
+
+![跨公司财务对比](docs/images/research-portal-comparison-2026-12-03.png)
+
+本地生产构建截图：公司库和报告库使用 31 家测试公司、62 份测试报告展示布局；对比图使用真实来源的只读财务快照，左侧告警为合成测试事项。截图不作为生产覆盖或人工复核证明。字体优先采用系统圆体，提供开源 Resource Han Rounded 回退，见[字体许可证](frontend/public/fonts/ResourceHanRounded-LICENSE.md)。
 
 ## 页面分区
 
@@ -56,10 +63,10 @@
 | --- | --- |
 | `/` | 研究入口、实际目录统计和公司列表 |
 | `/companies`、`/companies/{code}` | 公司库及独立公司研究 |
-| `/reports` | 报告库、覆盖页码及来源标识 |
+| `/reports` | 报告库，每页 12 份、搜索、行业筛选及原文定位 |
 | `/evidence` | 按公司/报告期检索候选原文 |
 | `/compare` | 既有立讯精密限定证据比较 |
-| `/workbench`、`/workbench/{section}` | 演示监控、告警、复核、评测、数据质量和演示公司库 |
+| `/workbench`、`/workbench/{section}` | 审计总览、财务图表、分页告警及权限控制的历史管理工具 |
 | `/reader` | 已登录用户的PDF原文阅读与物理页定位 |
 | `/my-research` | 私人公司/证据收藏、备注及研究历史 |
 | `/login`、`/settings` | 真实账号登录、昵称与头像设置 |
@@ -94,7 +101,7 @@
 
 当前全公司安装器会依据来源清单采集缺失报告、检查/补全索引、提取并校验财务记录，再执行幂等导入与全公司 API 验收。分析数据须与 ECS 上的来源 PDF 对应，不能以测试数据替代。
 
-发布命令、版本与验收证据见[最新发布说明](docs/releases/2026-12-02-research-portal.md)；早期五家试点、单公司导入和后续全公司扩展的记录见[财务分析验收记录](docs/financial-analysis-acceptance.md)。
+发布命令、版本与验收证据见[最新发布说明](docs/releases/2026-12-03-comparison-and-report-pagination.md)；早期五家试点、单公司导入和后续全公司扩展的记录见[财务分析验收记录](docs/financial-analysis-acceptance.md)。
 
 ## 本地开发启动（开发者）
 
@@ -107,6 +114,13 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e './backend[dev]'
 $env:DATA_MODE = 'synthetic_demo'
+$env:PYTHONPATH = 'backend;.'
+$env:DATABASE_URL = 'sqlite:///./finsentinel-local.db'
+$env:AUTH_ENABLED = 'true'
+$env:AUTH_ORIGIN = 'http://localhost:3000'
+$env:AUTH_COOKIE_SECURE = 'false' # 仅限本机 HTTP 开发；生产必须为 true
+python -m scripts.manage_accounts migrate
+python -m scripts.manage_accounts bootstrap # 交互创建首个管理员与临时密码
 python -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -121,7 +135,7 @@ npm ci
 npm run dev
 ```
 
-打开 [localhost:3000](http://localhost:3000)。示例配置指向 `http://localhost:8000`；演示登录接受任意非空账号和密码，不是真实身份认证。昵称/头像保存在浏览器本地，演示会话使用 sessionStorage。
+打开 [localhost:3000](http://localhost:3000)。示例配置指向 `http://localhost:8000`，使用上面创建的真实账号登录，首次登录按提示修改临时密码。昵称、头像和会话由服务端管理；不支持任意账号密码。`AUTH_ORIGIN` 必须与浏览器访问的前端地址一致。角色及账号管理见[真实账号说明](docs/real-accounts.md)。
 
 本地演示模式可使用 `/workbench` 的合成数据。研究首页、公司库和报告库只显示实际索引，不用演示数据补齐；未配置真实语料时可能为空或明确报错。SQLite 快速启动不包含生产的 pgvector、编码器、PDF 或复核表迁移，不能据此宣称完成真实检索部署。完整真实链路参见下方部署及任务文档。
 
@@ -163,11 +177,11 @@ python -m scripts.package_task12 --output finsentinel-task12-review.tar.gz
 
 ## 当前边界与下一步
 
-- 已实现[管理员创建的真实账号与权限](docs/real-accounts.md)，**阿里云账号升级及浏览器角色验收待执行**；升级前线上仍为演示登录。新增复核绑定服务器用户，历史自报署名保留；应用追加历史不是外部防篡改审计账本。
+- 已实现[管理员创建的真实账号与权限](docs/real-accounts.md)，当前前端使用服务端会话认证；具体角色操作验收应按[账号检查步骤](docs/real-accounts.md)单独记录，服务 active 不代表全部角色操作已验收。新增复核绑定服务器用户，历史自报署名保留；应用追加历史不是外部防篡改审计账本。
 - 账号模式启用后复核写入使用登录会话和复核员/管理员权限，不再接受维护口令；旧版本兼容模式保留原独立令牌。真实密码只在 HTTPS 提交，升级时 HTTP 应用入口跳转 HTTPS，保留 ACME 验证路径。
 - 复核记录与金额及来源快照绑定，来源改变不沿用原确认；来源不可用时不以旧记录补造数值。
 - 测试/冒烟验收不等于独立金融评测。未测量的准确率、召回率、延迟和成本不作为已取得成绩展示。
-- [免费公网 IP HTTPS 与自动续期](docs/free-ip-https.md)已完成服务器签发、本机受信 TLS、模拟续期和用户浏览器访问确认。真实账号升级仍待部署；更多公司/报告与全文覆盖需独立采集和验收。
+- [免费公网 IP HTTPS 与自动续期](docs/free-ip-https.md)已完成服务器签发、本机受信 TLS、模拟续期和用户浏览器访问确认。证书当前有效期和续期结果需实时检查；更多公司/报告与全文覆盖需独立采集和验收。
 
 ## 文档与目录
 

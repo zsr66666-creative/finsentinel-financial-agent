@@ -68,6 +68,8 @@ These checks establish that this backup could be decrypted, verified, and restor
 
 ## Remaining Key Risk
 
+必须在独立设备保存第二份受保护的离线 age 私钥副本，并核对派生公钥；完成前不能宣称密钥灾备完整。
+
 The user has deferred making a second independent age private-key copy. The Windows identity is readable and has been used for a successful restore drill. The age identity was originally generated on ECS before being provisioned on Windows; whether that original ECS private-key file still exists has not been checked. Do not claim that ECS contains only the public recipient until that is verified, and do not remove any remaining ECS private-key copy until an independent second copy has been created and its derived public recipient has been checked. If the Windows device and every other private-key copy are lost, retained ciphertext cannot be decrypted.
 
 ## Routine Checks and Recovery
