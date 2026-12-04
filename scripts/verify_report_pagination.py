@@ -22,7 +22,7 @@ with sync_playwright() as p:
  seen=[]
  for n in range(1,7):
   expect(catalog.locator('.portal-report-row')).to_have_count(2 if n==6 else 12)
-  seen+=catalog.locator('.portal-report-row h3').all_text_contents()
+  seen += catalog.locator('.portal-report-row').evaluate_all("rows=>rows.map(r=>r.querySelector('h3').textContent+' '+(r.querySelector('.report-period-tag')?.textContent??''))")
   if n<6:pager.get_by_label('下一页报告',exact=True).click()
  assert len(seen)==len(set(seen))==62
  expect(pager.get_by_label('下一页报告',exact=True)).to_be_disabled()
@@ -34,10 +34,10 @@ with sync_playwright() as p:
  catalog.get_by_label('筛选公司名称或代码').fill('')
  pager.get_by_label('第 2 页报告',exact=True).click()
  pager.get_by_label('第 3 页报告',exact=True).click()
- catalog.get_by_role('button',name='机械制造',exact=True).click();expect(catalog.locator('.portal-list-count')).to_contain_text('第 1 / 3 页')
+ catalog.get_by_label('筛选报告行业').select_option('机械制造');expect(catalog.locator('.portal-list-count')).to_contain_text('第 1 / 3 页')
  catalog.get_by_label('筛选公司名称或代码').fill('不存在')
  expect(catalog).to_contain_text('当前筛选没有匹配结果');expect(pager).to_have_count(0)
- catalog.get_by_label('筛选公司名称或代码').fill('');catalog.get_by_role('button',name='全部行业',exact=True).click()
+ catalog.get_by_label('筛选公司名称或代码').fill('');catalog.get_by_label('筛选报告行业').select_option('all')
  for width in [1600,1024,760,390,320]:
   page.set_viewport_size({'width':width,'height':1000})
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width

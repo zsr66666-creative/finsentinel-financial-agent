@@ -1,5 +1,6 @@
 'use client';
-import { ReaderLink } from '@/components/reader-link';
+import { ReportCard } from '@/components/report-card';
+import { reportYear, reportTone, filterReports } from '@/lib/report-presentation.mjs';
 import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -10,27 +11,36 @@ import { paginateCompanies, companyPageNumbers } from '@/lib/pagination.mjs';
 import { catalogCompanies, catalogReports, catalogSummary, filterCompanies } from '@/lib/portal.mjs';
 function CatalogBrowserContent({kind='companies',compact=false}:{kind?:'companies'|'reports';compact?:boolean}){
  const params=useSearchParams();const routeQuery=params.get('q')??'';
- const catalog=useResearchCatalog();const [industry,setIndustry]=useState('all');const [query,setQuery]=useState('');const [page,setPage]=useState(1);const countRef=useRef<HTMLParagraphElement>(null);
+ const catalog=useResearchCatalog();const [industry,setIndustry]=useState('all');const [query,setQuery]=useState('');const [year,setYear]=useState('all');const [page,setPage]=useState(1);const countRef=useRef<HTMLParagraphElement>(null);
  useEffect(()=>{if(!compact){setQuery(routeQuery);setPage(1);}},[compact,routeQuery]);
  const companies=catalogCompanies(catalog.items);const industries=Array.from(new Set(companies.map(c=>c.industry)));
  const filtered=filterCompanies(companies,industry,query);const codes=new Set(filtered.map(c=>c.company_code));
- const reports=catalogReports(catalog.items).filter(r=>codes.has(r.company_code));
+ const allReports=catalogReports(catalog.items);
+ const years=Array.from(new Set(allReports.map(r=>reportYear(r.period)).filter(Boolean))).sort().reverse();
+ const reports=filterReports(allReports.filter(r=>codes.has(r.company_code)),year);
  const companyPaging=paginateCompanies(filtered,page),reportPaging=paginateCompanies(reports,page);
  const paging=kind==='reports'?reportPaging:companyPaging;const paginated=!compact;
  const shown=compact?filtered.slice(0,6):companyPaging.items;const shownReports=compact?reports.slice(0,6):reportPaging.items;
  const itemLabel=kind==='reports'?'报告':'公司',unit=kind==='reports'?'份':'家';
  function changePage(next:number){setPage(next);requestAnimationFrame(()=>{countRef.current?.scrollIntoView({block:'start',behavior:'instant'});countRef.current?.focus({preventScroll:true});});}
  return <section className="portal-catalog" aria-label={kind==='reports'?'报告目录':'公司目录'}>
- {(compact||kind==='reports')&&<div className="portal-section-heading"><div><h2>{kind==='reports'?'已索引报告':'探索公司'}</h2><p>从真实入库范围出发，进入独立研究页面。</p></div>{compact&&<Link href="/companies">全部公司 →</Link>}</div>}
- <div className="portal-catalog-tools"><div className="portal-tabs" aria-label="行业筛选"><button aria-pressed={industry==='all'} onClick={()=>{setIndustry('all');setPage(1);}}>全部行业</button>{industries.map(i=><button key={i} aria-pressed={industry===i} onClick={()=>{setIndustry(i);setPage(1);}}>{i}</button>)}</div><label className="portal-filter"><PortalIcon name="search"/><input type="search" aria-label="筛选公司名称或代码" placeholder="公司名称 / 代码" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label></div>
+ {compact&&<div className="portal-section-heading"><div><h2>{kind==='reports'?'已索引报告':'探索公司'}</h2><p>从真实入库范围出发，进入独立研究页面。</p></div>{compact&&<Link href="/companies">全部公司 →</Link>}</div>}
+ {kind==='reports'?<form className="enterprise-catalog-filters" onSubmit={e=>e.preventDefault()}>
+  <label>公司名称 / 股票代码<span className="portal-filter"><PortalIcon name="search"/><input type="search" aria-label="筛选公司名称或代码" placeholder="输入名称或代码查找报告" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></span></label>
+  <label>所属行业<select aria-label="筛选报告行业" value={industry} onChange={e=>{setIndustry(e.target.value);setPage(1);}}><option value="all">全部行业</option>{industries.map(i=><option key={i}>{i}</option>)}</select></label>
+  <label>报告年度<select aria-label="筛选报告年度" value={year} onChange={e=>{setYear(e.target.value);setPage(1);}}><option value="all">全部年度</option>{years.map(y=><option key={y}>{y}</option>)}</select></label>
+  <button type="button" className="secondary-button" onClick={()=>{setQuery('');setIndustry('all');setYear('all');setPage(1);}}>重置筛选</button>
+  <p>输入即筛选 · 条件作用于完整目录，再按每页 12 份展示。</p>
+ </form>:<div className="portal-catalog-tools"><div className="portal-tabs" aria-label="行业筛选"><button aria-pressed={industry==='all'} onClick={()=>{setIndustry('all');setPage(1);}}>全部行业</button>{industries.map(i=><button key={i} aria-pressed={industry===i} onClick={()=>{setIndustry(i);setPage(1);}}>{i}</button>)}</div><label className="portal-filter"><PortalIcon name="search"/><input type="search" aria-label="筛选公司名称或代码" placeholder="公司名称 / 代码" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label></div>}
  <CatalogStatus/>{!catalog.loading&&!catalog.error&&catalog.items.length>0&&<>
  <p className="portal-list-count" ref={countRef} tabIndex={-1} aria-live="polite" aria-atomic="true">{kind==='reports'?`${reports.length} 份报告`:`${filtered.length} 家公司`} · 实际已索引{paginated&&paging.total>0&&<span> · 显示 {paging.start}–{paging.end} {unit} · 第 {paging.page} / {paging.totalPages} 页</span>}</p>
+ {kind==='reports'&&<div className="report-year-legend" aria-label="报告年度配色"><small>年度配色 · 仅区分期间</small>{years.map(y=><span className="report-year-key" data-tone={reportTone(`${y}FY`)} key={y}><i aria-hidden="true"/>{y}</span>)}</div>}
  {kind==='companies'?<div className="portal-company-list">{shown.map(c=><article className="portal-company-row" key={c.company_code}>
  <header><span className="portal-company-monogram" aria-hidden="true">{c.company_name.slice(0,1)}</span><div><h3><Link href={`/companies/${c.company_code}`}>{c.company_name}</Link></h3><p className="reference-company-code">{c.company_code}</p></div><span className="reference-company-industry">{c.industry}</span></header>
  <div className="reference-company-periods"><div className="reference-company-report-label"><PortalIcon name="reports" size={17}/><span>报告年度<small>{c.report_count} 份已索引报告</small></span></div><div className="reference-company-period-chips">{c.periods.map(period=><span key={period}>{period}</span>)}</div></div>
  <div className="reference-company-statuses"><p className="reference-company-status"><span aria-hidden="true">●</span> 原文可检索</p><span className="reference-company-research"><PortalIcon name="companies" size={14}/>公司研究</span></div><p className="reference-company-note">选择报告年度，查看财务表现、计算与来源证据。</p>
  <footer><Link href={`/evidence?company=${c.company_code}&period=${encodeURIComponent(c.periods[c.periods.length-1]??'')}`}><PortalIcon name="search" size={16}/>检索原文</Link><Link className="reference-detail-link" href={`/companies/${c.company_code}`}>进入研究 <PortalIcon name="arrow" size={14}/></Link></footer>
- </article>)}</div>:<div className="portal-report-list">{shownReports.map(r=><article className="portal-report-row" key={`${r.company_code}-${r.period}-${r.document_id}-${r.document_sha256}`}><span className="portal-report-icon"><PortalIcon name="reports"/></span><div className="portal-report-body"><h3><Link href={`/evidence?company=${r.company_code}&period=${encodeURIComponent(r.period)}`}>{r.company_name} · {r.period}</Link></h3><p>{r.company_code} · {r.industry} · {r.chunk_count} 个已索引片段</p><div className="portal-report-tags"><span>{r.coverage_kind==='all_text_pages'?'文本页已索引':r.coverage_kind==='selected_pages'?'选页覆盖':'片段覆盖'}</span><span>{r.pages.length} 个物理页{r.total_pages?` / 全文 ${r.total_pages} 页`:''}</span><span>人工复核状态未由目录提供</span></div><details><summary>查看覆盖页码与来源标识</summary><p>物理页码：{r.pages.join('、')||'未提供'}</p><p>来源状态：{r.source_statuses.join(' / ')||'未提供'}</p><p>PDF SHA-256：<code>{r.document_sha256}</code></p><p>来源校验不等于人工复核；可通过报告阅读器核对原文；全文可读与已索引页覆盖范围分开。</p></details><ReaderLink locator={{company_code:r.company_code,period:r.period,document_sha256:r.document_sha256,page:r.pages[0]??1}}/><Link className="portal-text-link" href={`/companies/${r.company_code}`}>公司研究 →</Link></div></article>)}</div>}
+ </article>)}</div>:<div className="portal-report-list">{shownReports.map(r=><ReportCard report={r} key={`${r.company_code}-${r.period}-${r.document_id}-${r.document_sha256}`}/>)}</div>}
  {paginated&&paging.total>0&&<nav className="company-pagination" aria-label={`${itemLabel}列表分页`}><p>显示 {paging.start}–{paging.end} {unit}，共 {paging.total} {unit}<span>每页 12 {unit}</span></p><div className="company-pagination-controls"><button type="button" disabled={paging.page===1} onClick={()=>changePage(paging.page-1)} aria-label={`上一页${itemLabel}`}>上一页</button>{companyPageNumbers(paging.page,paging.totalPages).map(value=>typeof value==='number'?<button type="button" key={value} aria-label={`第 ${value} 页${itemLabel}`} aria-current={value===paging.page?'page':undefined} onClick={()=>changePage(value)}>{value}</button>:<span key={value} aria-hidden="true">…</span>)}<button type="button" disabled={paging.page===paging.totalPages} onClick={()=>changePage(paging.page+1)} aria-label={`下一页${itemLabel}`}>下一页</button></div></nav>}
  {!(kind==='reports'?reports.length:filtered.length)&&<p className="portal-state" role="status">当前筛选没有匹配结果，请调整行业或搜索词。</p>}
  </>}
@@ -65,4 +75,4 @@ export function ResearchHome(){
   ].map(([href,title,note])=><Link href={href} key={href}><strong>{title}</strong><span>{note}</span></Link>)}</div></section>
  </div></PortalShell>;
 }
-export function ResearchLibrary({kind}:{kind:'companies'|'reports'}){const title=kind==='companies'?'公司研究':'报告库';return <PortalShell title={title}><div className={`content portal-content ${kind==='companies'?'company-library':''}`}><section className="portal-page-title"><span className="portal-kicker">RESEARCH LIBRARY</span><h1>{title}</h1><p>{kind==='companies'?'独立查看每家公司的报告、指标与证据。':'报告覆盖范围以实际索引为准；选页材料不代表全文覆盖。'}</p></section><CatalogBrowser kind={kind}/></div></PortalShell>;}
+export function ResearchLibrary({kind}:{kind:'companies'|'reports'}){const title=kind==='companies'?'公司研究':'报告库';return <PortalShell title={title}><div className={`content portal-content ${kind==='companies'?'company-library':'report-library'}`}><section className="portal-page-title"><span className="portal-kicker">RESEARCH LIBRARY</span><h1>{title}</h1><p>{kind==='companies'?'独立查看每家公司的报告、指标与证据。':'报告覆盖范围以实际索引为准；选页材料不代表全文覆盖。'}</p></section><CatalogBrowser kind={kind}/></div></PortalShell>;}

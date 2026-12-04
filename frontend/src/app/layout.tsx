@@ -3,6 +3,7 @@ import 'katex/dist/katex.min.css';
 import './globals.css';
 import './macos.css';
 import './portal.css';
+import './enterprise.css';
 import { ResearchCatalogProvider } from '@/components/research-catalog';
 import { ThemeProvider } from '@/components/theme-provider';
 import { themeBootstrap } from '@/lib/theme.mjs';

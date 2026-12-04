@@ -33,7 +33,7 @@ with sync_playwright() as p:
  assert not page.locator('dialog[open]').count()
  page.reload(wait_until='networkidle')
  page.get_by_role('button',name='展开侧边栏',exact=True).click();page.wait_for_timeout(250)
- assert page.locator('.portal-sidebar').bounding_box()['width']==206
+ assert page.locator('.portal-sidebar').bounding_box()['width']==208
  search=page.get_by_role('searchbox',name='搜索已索引公司名称或代码')
  search.hover();search.fill('徐工')
  page.locator('.portal-search-results a').hover()
