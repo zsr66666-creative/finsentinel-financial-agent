@@ -25,6 +25,15 @@
 
 ## 发布状态
 
-代码已实现并在本地生产构建验证。ECS SSH 连接被远端重置，未通过本轮会话完成远端部署。公网首页的受信 HTTPS 请求返回 200，只证明当次入口响应。部署应以安装器最终 PASS、线上 SOURCE_REVISION 和服务状态核对为准。
+2026-12-05，用户通过 ECS 控制台完成部署并提供最终日志：
+
+- 单元 `finsentinel-enterprise-v18-20261204T182849.service`：`Result=success`、`ExecMainStatus=0`，执行后正常 inactive/dead。
+- `PASS deployment SOURCE_REVISION=af9c25f15b868d2178888f45f541b154aa159bdb`；线上版本文件与之相同。
+- Nginx、后端、前端均为 active；构建、后端检查、31 家报告检索及分析检查、29 家纳入/2 家隔离、HTTPS 页面及 19 个静态资源检查通过。
+- 正式目录检查记录为 62 份报告、186 条已有指标、0 条新增，不表示全部目录覆盖或人工审核完成。
+- 独立公网检查：受信 HTTPS 首页及其 3 个 CSS 资源返回成功，新版七彩卡片、白巧克力搜索和财务趋势样式均已对外提供。未据此宣称生产登录后的全部浏览器角色操作已验收。
+- 发布目录 `/opt/finsentinel-releases/financial-analysis-9eUGCEfm`，该次磁盘快照 78% 使用、8.7 GiB 可用。
+
+构建日志中的 CSS `start` 兼容性提示和测试客户端弃用提示没有阻止构建或验收；启动期间的 curl 连接重试后通过健康检查。临时部署单元 inactive/dead 和 transient 文件被清理不等于应用服务停止。
 
 沿用源码打包器及带部署锁、空间检查、构建验证和失败回退的财务安装器。不要把“任务已启动”当作“部署已完成”。

@@ -13,4 +13,4 @@
 
 Constraints: no mock values or inert preview-only controls in production. Seven hues identify years only, not risk or source quality. Missing/unverified money stays absent; precise values use existing decimal-string formatter. Prior unsafe company inputs remain quarantined in the new comparison endpoint. Preserve native GET analysis submission, report reader, accounts and evidence workflows.
 
-Local result: 92 frontend tests and production build pass. Five browser regression scripts pass. Independent read-only source review found no high/medium issue. Final revision archive and console launcher are prepared at delivery; remote activation remains pending because SSH is reset by the server.
+Local result: 92 frontend tests and production build pass. Five browser regression scripts pass. Independent read-only source review found no high/medium issue. Final revision archive and console launcher are prepared at delivery; remote activation was completed through the user ECS console and verified from final deployment logs, live revision, service states and independently fetched public CSS assets.
