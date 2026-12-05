@@ -26,7 +26,7 @@ with sync_playwright() as p:
  button=page.get_by_role('button',name='搜索公司',exact=True)
  button.hover(force=True)
  cursor=button.evaluate('(e)=>getComputedStyle(e).cursor')
- assert cursor!='wait',f'Empty search incorrectly shows loading cursor: {cursor}'
+ assert cursor=='default',f'Empty search must use normal arrow, got {cursor}'
  toggle=page.get_by_role('button',name='收起侧边栏',exact=True)
  toggle.click();page.wait_for_timeout(250)
  assert page.locator('.portal-sidebar').bounding_box()['width']==72

@@ -64,6 +64,7 @@ body,button,input,select,textarea,.portal-shell {
 .portal-global-search input {font-size:14px;color:var(--search-ink)}
 .portal-global-search input::placeholder {color:var(--search-muted);opacity:1}
 .portal-global-search>button {font-size:12px;border-radius:4px;background:#efe6d7;color:#64523b;min-height:30px;padding:3px 12px}
+.portal-shell .portal-global-search>button:disabled {cursor:default}
 .portal-search-results {top:47px;border-radius:6px;color:var(--ink)}
 .portal-search-results a {min-height:44px}
 .portal-filter {background:var(--search-surface);border-color:var(--search-border);border-radius:6px;color:var(--search-muted)}
