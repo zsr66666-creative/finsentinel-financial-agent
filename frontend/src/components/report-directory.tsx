@@ -1,0 +1,18 @@
+'use client';
+import Link from 'next/link';
+import { useRef, useState } from 'react';
+import { ReaderLink } from '@/components/reader-link';
+import { PortalIcon } from '@/components/portal-icon';
+import { reportTone } from '@/lib/report-presentation.mjs';
+
+type Report=Record<string,any>;
+const key=(r:Report)=>`${r.company_code}-${r.period}-${r.document_id}-${r.document_sha256}`;
+function Preview({report:r}:{report:Report}){
+ return <div className="institutional-report-preview" data-tone={reportTone(r.period)}><header><h3>{r.company_name}</h3><p>{r.company_code} · {r.industry}</p><span className="report-period-tag">{r.period}</span></header><div className="institutional-report-cover" aria-label="报告资料目录封面"><strong>{r.company_name}</strong><b>{r.period.replace('FY','')}</b><span>{r.period.endsWith('FY')?'年度报告':'报告资料'}</span><small>资料目录 · 非原文页面截图</small></div><dl><div><dt>证券代码</dt><dd>{r.company_code}</dd></div><div><dt>报告期间</dt><dd>{r.period}</dd></div><div><dt>索引覆盖</dt><dd>{r.coverage_kind==='all_text_pages'?'文本页已索引':r.coverage_kind==='selected_pages'?'选页覆盖':'片段覆盖'}</dd></div><div><dt>物理页 / 片段</dt><dd>{r.pages.length} 页 / {r.chunk_count} 个</dd></div></dl><details className="report-card-source"><summary>覆盖页码与来源标识</summary><p>物理页码：{r.pages.join('、')||'未提供'}</p><p>来源状态：{r.source_statuses.join(' / ')||'未提供'}</p><p>PDF SHA-256：<code>{r.document_sha256}</code></p><p>索引覆盖与全文阅读范围分开；目录未提供人工逐项复核状态。</p></details><div className="institutional-report-actions"><ReaderLink locator={{company_code:r.company_code,period:r.period,document_sha256:r.document_sha256,page:r.pages[0]??1}}>打开报告原文 →</ReaderLink><Link href={`/companies/${r.company_code}`}>进入公司研究 →</Link></div></div>;
+}
+export function ReportDirectory({reports}:{reports:Report[]}){
+ const [selectedKey,setSelectedKey]=useState('');const dialog=useRef<HTMLDialogElement>(null);
+ const selected=reports.find(r=>key(r)===selectedKey)??reports[0];
+ function select(r:Report){setSelectedKey(key(r));if(window.matchMedia('(max-width:1150px)').matches)dialog.current?.showModal();}
+ return <div className="institutional-report-workspace"><section className="institutional-report-directory" aria-label="报告目录列表"><div className="institutional-table-scroll"><table><thead><tr><th>报告名称 / 证券代码</th><th>年度</th><th>文档</th><th>索引覆盖</th><th>操作</th></tr></thead><tbody>{reports.map(r=><tr className={`enterprise-report-card institutional-report-row${selected&&key(selected)===key(r)?' selected':''}`} data-tone={reportTone(r.period)} key={key(r)}><td><button className="institutional-report-title" onClick={()=>select(r)}>{r.company_name} · {r.period} 报告</button><p>{r.company_code} <span>·</span> {r.industry}</p></td><td><span className="report-period-tag">{r.period}</span></td><td><span className="institutional-pdf-tag">PDF</span></td><td><span>{r.pages.length} 个物理页</span><small>{r.chunk_count} 个片段</small></td><td><button className="institutional-report-open" onClick={()=>select(r)}>查看资料 ↗</button></td></tr>)}</tbody></table>{!reports.length&&<p className="portal-state">没有匹配的报告，请调整筛选条件。</p>}</div></section><aside className="institutional-report-reader" aria-label="报告资料预览"><h2>报告预览</h2>{selected?<Preview report={selected}/>:<p className="portal-state">暂无可预览报告。</p>}</aside><dialog ref={dialog} className="institutional-detail-dialog institutional-report-dialog" aria-label="报告资料预览" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}><header><h3>报告预览</h3><button onClick={()=>dialog.current?.close()} aria-label="关闭报告预览"><PortalIcon name="close"/></button></header>{selected&&<Preview report={selected}/>}</dialog></div>;
+}

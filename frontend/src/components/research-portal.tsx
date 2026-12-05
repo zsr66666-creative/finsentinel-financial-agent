@@ -1,5 +1,5 @@
 'use client';
-import { ReportCard } from '@/components/report-card';
+import { ReportDirectory } from '@/components/report-directory';
 import { reportYear, reportTone, filterReports } from '@/lib/report-presentation.mjs';
 import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -15,7 +15,7 @@ function CatalogBrowserContent({kind='companies',compact=false}:{kind?:'companie
  useEffect(()=>{if(!compact){setQuery(routeQuery);setPage(1);}},[compact,routeQuery]);
  const companies=catalogCompanies(catalog.items);const industries=Array.from(new Set(companies.map(c=>c.industry)));
  const filtered=filterCompanies(companies,industry,query);const codes=new Set(filtered.map(c=>c.company_code));
- const allReports=catalogReports(catalog.items);
+ const allReports=catalogReports(catalog.items).sort((a,b)=>a.company_code.localeCompare(b.company_code)||b.period.localeCompare(a.period));
  const years=Array.from(new Set(allReports.map(r=>reportYear(r.period)).filter(Boolean))).sort().reverse();
  const reports=filterReports(allReports.filter(r=>codes.has(r.company_code)),year);
  const companyPaging=paginateCompanies(filtered,page),reportPaging=paginateCompanies(reports,page);
@@ -40,7 +40,7 @@ function CatalogBrowserContent({kind='companies',compact=false}:{kind?:'companie
  <div className="reference-company-periods"><div className="reference-company-report-label"><PortalIcon name="reports" size={17}/><span>报告年度<small>{c.report_count} 份已索引报告</small></span></div><div className="reference-company-period-chips">{c.periods.map(period=><span key={period}>{period}</span>)}</div></div>
  <div className="reference-company-statuses"><p className="reference-company-status"><span aria-hidden="true">●</span> 原文可检索</p><span className="reference-company-research"><PortalIcon name="companies" size={14}/>公司研究</span></div><p className="reference-company-note">选择报告年度，查看财务表现、计算与来源证据。</p>
  <footer><Link href={`/evidence?company=${c.company_code}&period=${encodeURIComponent(c.periods[c.periods.length-1]??'')}`}><PortalIcon name="search" size={16}/>检索原文</Link><Link className="reference-detail-link" href={`/companies/${c.company_code}`}>进入研究 <PortalIcon name="arrow" size={14}/></Link></footer>
- </article>)}</div>:<div className="portal-report-list">{shownReports.map(r=><ReportCard report={r} key={`${r.company_code}-${r.period}-${r.document_id}-${r.document_sha256}`}/>)}</div>}
+ </article>)}</div>:<ReportDirectory reports={shownReports}/>}
  {paginated&&paging.total>0&&<nav className="company-pagination" aria-label={`${itemLabel}列表分页`}><p>显示 {paging.start}–{paging.end} {unit}，共 {paging.total} {unit}<span>每页 12 {unit}</span></p><div className="company-pagination-controls"><button type="button" disabled={paging.page===1} onClick={()=>changePage(paging.page-1)} aria-label={`上一页${itemLabel}`}>上一页</button>{companyPageNumbers(paging.page,paging.totalPages).map(value=>typeof value==='number'?<button type="button" key={value} aria-label={`第 ${value} 页${itemLabel}`} aria-current={value===paging.page?'page':undefined} onClick={()=>changePage(value)}>{value}</button>:<span key={value} aria-hidden="true">…</span>)}<button type="button" disabled={paging.page===paging.totalPages} onClick={()=>changePage(paging.page+1)} aria-label={`下一页${itemLabel}`}>下一页</button></div></nav>}
  {!(kind==='reports'?reports.length:filtered.length)&&<p className="portal-state" role="status">当前筛选没有匹配结果，请调整行业或搜索词。</p>}
  </>}
@@ -75,4 +75,4 @@ export function ResearchHome(){
   ].map(([href,title,note])=><Link href={href} key={href}><strong>{title}</strong><span>{note}</span></Link>)}</div></section>
  </div></PortalShell>;
 }
-export function ResearchLibrary({kind}:{kind:'companies'|'reports'}){const title=kind==='companies'?'公司研究':'报告库';return <PortalShell title={title}><div className={`content portal-content ${kind==='companies'?'company-library':'report-library'}`}><section className="portal-page-title"><span className="portal-kicker">RESEARCH LIBRARY</span><h1>{title}</h1><p>{kind==='companies'?'独立查看每家公司的报告、指标与证据。':'报告覆盖范围以实际索引为准；选页材料不代表全文覆盖。'}</p></section><CatalogBrowser kind={kind}/></div></PortalShell>;}
+export function ResearchLibrary({kind}:{kind:'companies'|'reports'}){const title=kind==='companies'?'公司研究':'报告中心';return <PortalShell title={title}><div className={`content portal-content ${kind==='companies'?'company-library':'report-library'}`}><section className="portal-page-title"><span className="portal-kicker">RESEARCH LIBRARY</span><h1>{title}</h1><p>{kind==='companies'?'独立查看每家公司的报告、指标与证据。':'报告覆盖范围以实际索引为准；选页材料不代表全文覆盖。'}</p></section><CatalogBrowser kind={kind}/></div></PortalShell>;}

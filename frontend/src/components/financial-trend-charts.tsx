@@ -1,4 +1,6 @@
-import { financialTrend, type TrendSource } from '@/lib/financial-trends.mjs';
+'use client';
+import { useState } from 'react';
+import { financialTrend, indexedFinancialTrend, type TrendSource } from '@/lib/financial-trends.mjs';
 import { money } from '@/lib/financial-comparison.mjs';
 
 type TrendCompany={name:string;series:Record<string,Record<string,TrendSource>>;changes:Record<string,{difference:string;yoy:string|null}>};
@@ -6,10 +8,12 @@ const metrics=[{id:'net_profit',name:'归母净利润',scope:'归母口径',tone
  {id:'operating_cash_flow',name:'经营现金流净额',scope:'合并口径',tone:'cash',marker:'square'}];
 
 export function FinancialTrendCharts({company,periods}:{company:TrendCompany;periods:string[]}) {
+ const [indexed,setIndexed]=useState(false);
  return <figure className="financial-trend-study fc-chart" aria-label={`${company.name}年度财务对照`}>
-  <figcaption><div><h3>{company.name} · 年度财务对照</h3><p>独立线性刻度 · 单位：亿元 · 来源关联数据</p></div></figcaption>
+  <figcaption><div><span className="institutional-chart-kicker">FINANCIAL PERFORMANCE</span><h3>盈利与现金流</h3><p>{company.name} · {indexed?`相对变化，${periods[0]} = 100`:'独立线性刻度 · 单位：亿元'}</p></div><div className="institutional-view-switch" aria-label="趋势图模式"><button aria-pressed={!indexed} onClick={()=>setIndexed(false)}>年度金额</button><button aria-pressed={indexed} onClick={()=>setIndexed(true)}>相对变化</button></div></figcaption>
   <div className="financial-trend-pair">{metrics.map(metric=>{
-   const trend=financialTrend(company.series,periods,metric.id);
+   const trend=indexed?indexedFinancialTrend(company.series,periods,metric.id):financialTrend(company.series,periods,metric.id);
+   if(!trend)return <section className={`financial-trend-metric ${metric.tone}`} key={metric.id}><h4>{metric.name}</h4><p role="status">基期金额须为正且已关联来源，当前不能计算相对变化。</p></section>;
    const latest=trend.points.at(-1),change=company.changes[metric.id];
    const x=(i:number)=>54+i*(312/Math.max(1,periods.length-1));
    const y=(n:number)=>230-(n-trend.min)/(trend.max-trend.min)*176;
@@ -28,7 +32,7 @@ export function FinancialTrendCharts({company,periods}:{company:TrendCompany;per
       {point.value!==null?<>
        {i===periods.length-1&&<circle cx={x(i)} cy={y(point.value)} r="10" className="trend-halo"/>}
        {metric.marker==='circle'?<circle cx={x(i)} cy={y(point.value)} r="4.5" className={i===periods.length-1?'trend-point latest':'trend-point'}/>:<rect x={x(i)-4} y={y(point.value)-4} width="8" height="8" className={i===periods.length-1?'trend-point latest':'trend-point'}/>}
-       <text x={x(i)} y={y(point.value)-16} textAnchor="middle" className="trend-value">{money(point.raw)}</text>
+       <text x={x(i)} y={y(point.value)-16} textAnchor="middle" className="trend-value">{indexed?point.value.toFixed(2):money(point.raw)}</text>
        <title>{point.period}：{money(point.raw,'1')} 元</title>
       </>:<text x={x(i)} y="224" textAnchor="middle" className="trend-tick">未提供</text>}
      </g>)}
@@ -36,6 +40,6 @@ export function FinancialTrendCharts({company,periods}:{company:TrendCompany;per
     <dl className="trend-changes"><div><dt>较上年增减</dt><dd>{change?`${!change.difference.startsWith('-')?'+':''}${money(change.difference)} 亿元`:'—'}</dd></div><div><dt>同比变化</dt><dd>{change?.yoy!==null&&change?.yoy!==undefined?`${Number(change.yoy)>0?'+':''}${money(change.yoy,'1')}%`:'基期不适用'}</dd></div></dl>
    </section>;
   })}</div>
-  <p className="trend-caption">两图均含零点，刻度独立，线条高度不可直接跨图比较。空心为历史年度、实心为最新年度；圆点与方点区分指标。缺失或未经来源校验的值不补零。</p>
+  <p className="trend-caption">{indexed?`相对变化以 ${periods[0]} 为 100；基期须为正，指数不等于原始金额。`:'两图均含零点，刻度独立，线条高度不可直接跨图比较。'} 空心为历史年度、实心为最新年度；圆点与方点区分指标。缺失或未经来源校验的值不补零。</p>
  </figure>;
 }
