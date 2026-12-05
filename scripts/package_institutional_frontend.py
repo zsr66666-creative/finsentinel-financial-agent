@@ -12,7 +12,8 @@ import tarfile
 def package(output, revision='HEAD'):
     root = Path(__file__).resolve().parents[1]
     commit = subprocess.check_output(['git', 'rev-parse', revision + '^{commit}'], cwd=root, text=True).strip()
-    paths = ['frontend', 'deploy/ecs/install-institutional-frontend-offline.sh', 'docs/warm-institutional-v21-acceptance.md']
+    paths = ['frontend', 'deploy/ecs/install-institutional-frontend-offline.sh',
+             'docs/warm-institutional-v21-acceptance.md', 'docs/dark-graphite-v23-acceptance.md']
     raw = subprocess.check_output(['git', 'archive', '--format=tar', commit, *paths], cwd=root)
     files = {}
     with tarfile.open(fileobj=io.BytesIO(raw)) as archive:

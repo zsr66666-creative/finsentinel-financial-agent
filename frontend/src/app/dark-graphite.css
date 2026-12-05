@@ -1,0 +1,94 @@
+/* Neutral graphite dark appearance. Light appearance retains the warm institutional palette. */
+html[data-theme=dark]{
+ color-scheme:dark;
+ --page:#191a1c;--page-gradient:#191a1c;
+ --panel:#222326;--panel-soft:#2b2d30;--panel-muted:#34373c;
+ --ink:#f3f4f6;--ink-soft:#d4d7dc;--muted:#adb2ba;--subtle:#adb2ba;
+ --border:#44484f;--border-strong:#8d949e;
+ --accent:#a7c2ff;--accent-action:#e8ebf0;--accent-hover:#cfd6df;
+ --accent-soft:#29364b;--accent-wash:#2c3037;--on-accent:#202329;
+ --selection:#e8ebf0;--rail-text:#d9dce1;--rail-icon:#b7bdc6;
+ --chrome-solid:#1e1f21;--chrome-glass:#1e1f21;--toolbar-glass:#1e1f21;
+ --search-surface:#303236;--search-border:#7d838d;--search-ink:#f3f4f6;--search-muted:#b8bec8;
+ --catalog-blue:#a7c2ff;--catalog-blue-soft:#273344;--catalog-blue-border:#4b6283;
+ --catalog-purple:#cbbbf5;--catalog-purple-soft:#303039;--catalog-purple-border:#555560;
+ --catalog-teal:#7be0be;--catalog-gold:#e7bf7b;
+ --catalog-card-border:#737982;--catalog-report-surface:#2b2d30;
+ --report-border:#737982;--report-shadow:transparent;
+ --report-purple:#cbbbf5;--report-purple-bg:#303039;--report-purple-border:#5c566b;
+ --report-blue:#a7c2ff;--report-blue-bg:#273344;--report-blue-border:#4b6283;
+ --profit:#f4ae67;--profit-ink:#f4ae67;--profit-soft:#3b3026;--profit-line:#66513d;
+ --cash:#6fdbc0;--cash-ink:#6fdbc0;--cash-soft:#243a34;--cash-line:#41655a;
+ --plot:#222326;--portal-yellow:#383124;--portal-sage:#243a34;--portal-blue:#273344;
+ --success:#7be0be;--success-soft:#243a34;--warning:#f0c77e;--warning-soft:#383124;
+ --danger:#ffabb4;--danger-soft:#3c282e;--shadow:none;
+}
+html[data-theme=dark] .portal-shell>.portal-topbar{background:var(--toolbar-glass);border-bottom:1px solid #555a63;box-shadow:none}
+html[data-theme=dark] .portal-topbar .portal-brand-mark>i{background:#e9ecf1}
+html[data-theme=dark] .portal-topbar .portal-brand-mark>i:nth-child(2){background:#9db9f3}
+html[data-theme=dark] .portal-primary-nav a{color:#c7ccd5}
+html[data-theme=dark] .portal-primary-nav a[aria-current=page]{color:#fff}
+html[data-theme=dark] .portal-primary-nav a[aria-current=page]:after{background:#d8e2f4}
+html[data-theme=dark] .portal-workspace-strip{background:#222326;color:var(--muted);border-color:var(--border)}
+html[data-theme=dark] .portal-workspace-strip>div{border-top-color:#b7c5de;background:#2d3035;color:#f3f4f6}
+html[data-theme=dark] .portal-sidebar{background:var(--chrome-solid);border-right:1px solid #8d949e;scrollbar-color:#666b73 transparent}
+html[data-theme=dark] .portal-sidebar .nav-item,
+html[data-theme=dark] .portal-nav-dialog .nav-item{border-radius:3px;font-size:14px}
+html[data-theme=dark] .portal-sidebar .nav-item.active,
+html[data-theme=dark] .portal-nav-dialog .nav-item.active{background:#e8ebf0;color:#202329;border-left-color:#e8ebf0;font-weight:700}
+html[data-theme=dark] .portal-sidebar .nav-item.active svg,
+html[data-theme=dark] .portal-nav-dialog .nav-item.active svg{color:#202329}
+html[data-theme=dark] .portal-shell .portal-global-search{border-radius:3px;box-shadow:none}
+html[data-theme=dark] .portal-topbar .portal-global-search>button{background:#43474e;color:#f3f4f6;border-radius:2px}
+html[data-theme=dark] .portal-company-row{border-radius:5px;border-color:var(--catalog-card-border);background:var(--panel);padding:22px 20px 17px;box-shadow:none}
+html[data-theme=dark] .portal-company-row:hover{border-color:#c1c8d2;box-shadow:none}
+html[data-theme=dark] .portal-company-row h3{font-size:18px;font-weight:700}
+html[data-theme=dark] .portal-company-row .reference-company-code{color:#b6becb;font-size:13px}
+html[data-theme=dark] .portal-company-monogram{border-radius:4px;background:#2d3037;border-color:#555c67;color:#c1cdee}
+html[data-theme=dark] .reference-company-industry{border-radius:3px;color:#c7cdd8;background:#303339;border-color:#525862;font-size:12px}
+html[data-theme=dark] .reference-company-periods{background:#2b2d30;border-color:#4c5159;border-radius:4px;padding:14px}
+html[data-theme=dark] .reference-company-report-label{color:#d4d9e3;font-size:13px}
+html[data-theme=dark] .reference-company-report-label small{color:#b3bac4;font-size:11px}
+html[data-theme=dark] .reference-company-period-chips>span{background:#293443;color:#bdd1ff;border-color:#4b6283;border-radius:3px;font-size:12px}
+html[data-theme=dark] .portal-company-row .reference-company-status{color:#7be0be}
+html[data-theme=dark] .reference-company-research{color:#b8c9ed}
+html[data-theme=dark] .portal-company-row .reference-company-note{color:#b6bdc8;font-size:13px;line-height:1.8}
+html[data-theme=dark] .portal-company-row footer a{color:#b9ceff;font-size:13px}
+html[data-theme=dark] .portal-company-row footer a.reference-detail-link{background:#e8ebf0;border-color:#e8ebf0;color:#202329;border-radius:3px;font-weight:600}
+html[data-theme=dark] .portal-tabs button{color:#b8bec8}
+html[data-theme=dark] .portal-tabs button[aria-pressed=true]{background:#e8ebf0;color:#202329;border-color:#e8ebf0}
+html[data-theme=dark] .portal-filter{border-color:#777e89;background:#303236;color:#b8bec8;border-radius:3px}
+html[data-theme=dark] .portal-filter input{color:#f3f4f6}
+html[data-theme=dark] .portal-filter input::placeholder{color:#b8bec8}
+html[data-theme=dark] .institutional-report-directory,
+html[data-theme=dark] .institutional-report-reader,
+html[data-theme=dark] .financial-trend-study,
+html[data-theme=dark] .institutional-year-table,
+html[data-theme=dark] .institutional-source-paper,
+html[data-theme=dark] .enterprise-kpis{border-color:#737982;border-radius:4px;box-shadow:none}
+html[data-theme=dark] .institutional-source-paper:before{background:var(--panel-soft)}
+html[data-theme=dark] .institutional-report-directory .enterprise-report-card.selected{background:#2e3239}
+html[data-theme=dark] .institutional-report-directory thead th,
+html[data-theme=dark] .fc-table thead th{background:#2c2f34;color:#c6cdd7}
+html[data-theme=dark] .reference-summary,
+html[data-theme=dark] .reference-feature-panel{border-color:#737982;background:var(--panel);border-radius:4px}
+html[data-theme=dark] .reference-summary-status{background:#2a3037}
+html[data-theme=dark] .reference-summary-status>strong{color:#f3f4f6}
+html[data-theme=dark] .reference-kpis article{border-color:#505660;border-radius:4px}
+html[data-theme=dark] .reference-icon{background:#2c3540;color:#b2caf1}
+html[data-theme=dark] .primary-button{color:#202329;background:#e8ebf0;border-color:#e8ebf0}
+html[data-theme=dark] .secondary-button{background:#303339;border-color:#737982;color:#e4e8ef}
+html[data-theme=dark] .institutional-report-actions>.portal-text-link{background:#e8ebf0;color:#202329}
+html[data-theme=dark] .reference-workflow a{border-radius:4px;border-color:#606772}
+html[data-theme=dark] .portal-search-results{background:#25272b;border-color:#8d949e;box-shadow:0 8px 24px #0006}
+html[data-theme=dark] .portal-search-results a:hover{background:#363b43}
+html[data-theme=dark] .financial-comparison{background:var(--panel);border-color:#737982}
+html[data-theme=dark] .institutional-comparison-figure{border-color:#737982;border-radius:4px}
+html[data-theme=dark] .company-code{background:#30343b;color:#c6d3ea;border-color:#646d7c}
+html[data-theme=dark] .portal-sidebar .profile .avatar,
+html[data-theme=dark] .portal-nav-dialog .profile .avatar{background:#39414e;color:#e4eaf5}
+html[data-theme=dark] .institutional-view-switch button[aria-pressed=true]{background:#e8ebf0;color:#202329}
+html[data-theme=dark] .company-section-nav a:first-child{border-color:#adbfdd}
+html[data-theme=dark] .company-pagination{border-color:#626975}
+html[data-theme=dark] .company-pagination button{border-color:#737982;border-radius:3px;color:#dce2ec}
+html[data-theme=dark] .company-pagination button[aria-current=page]{background:#e8ebf0;color:#202329;border-color:#e8ebf0}

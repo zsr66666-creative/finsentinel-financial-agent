@@ -5,6 +5,7 @@ import './macos.css';
 import './portal.css';
 import './enterprise.css';
 import './institutional.css';
+import './dark-graphite.css';
 import { ResearchCatalogProvider } from '@/components/research-catalog';
 import { ThemeProvider } from '@/components/theme-provider';
 import { themeBootstrap } from '@/lib/theme.mjs';
