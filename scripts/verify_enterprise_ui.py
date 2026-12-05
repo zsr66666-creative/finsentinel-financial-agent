@@ -47,6 +47,8 @@ with sync_playwright() as p:
  page.goto('http://127.0.0.1:3201/companies/000100',wait_until='networkidle')
  overview=page.get_by_role('region',name='公司财务概览')
  expect(overview.locator('.financial-trend-metric')).to_have_count(2)
+ expect(page.get_by_role('heading',name='公司风险告警',exact=True)).to_have_count(0)
+ expect(page.locator('.company-section-nav a[href="#company-alerts"]')).to_have_count(0)
  expect(overview.locator('.enterprise-kpis .profit strong')).to_contain_text('45.17')
  expect(overview.locator('.enterprise-kpis .cash strong')).to_contain_text('440.22')
  assert overview.locator('.trend-line').count()==2
