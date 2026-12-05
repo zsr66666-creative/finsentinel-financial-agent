@@ -22,4 +22,7 @@ body,button,input,select,textarea,.portal-shell{font-family:-apple-system,BlinkM
 @media(max-width:1150px){.portal-shell .portal-mobile-modules{display:grid}.portal-shell.portal-sidebar-collapsed .portal-sidebar .portal-mobile-modules{display:none}}
 @media(max-width:760px){.financial-trend-metric svg{max-height:none}.portal-shell .portal-topbar .portal-brand{font-size:18px}}
 .fc-coverage{background:var(--selection);color:var(--accent);border:1px solid var(--border)}
+/* The search field is one composite control: show focus on its existing edge. */
+.portal-shell .portal-global-search:focus-within{border-color:var(--search-muted);box-shadow:inset 0 0 0 1px var(--search-muted)}
+.portal-shell .portal-global-search>input:focus,.portal-shell .portal-global-search>input:focus-visible{outline:none;outline-offset:0}
 @media(max-width:760px){.company-workspace-header{align-items:flex-start;gap:14px;margin-bottom:12px;padding-bottom:0}.company-header-actions{align-self:flex-end}}
