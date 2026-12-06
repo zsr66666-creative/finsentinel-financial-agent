@@ -1,10 +1,18 @@
 # ECS 原生部署、更新与回退
 
+## 最近维护记录（2026-12-06）
+
+当前项目已扩展为账号保护的真实报告研究门户，下方 2026-11-11 内容属于历史初始部署记录，不代表当前数据模式或验收状态。最新界面版本、PDF 修复及用户验收见[发布说明](releases/2026-12-06-institutional-reader.md)。
+
+PDF 同源阅读热修复已成功执行，保留自动备份并通过后端健康检查。仓库脚本为 `deploy/ecs/repair-pdf-frame-offline.sh`。完整后端更新必须包含 PDF 修复，避免旧版全局 `X-Frame-Options: DENY` 再次阻断本站阅读器。该热修复不更新前端版本标记。
+
+部署单元为 `RemainAfterExit=yes` 时，完成应同时检查 `Result=success`、`ExecMainStatus=0`、`SubState=exited` 和最终 PASS 日志。`SubState=running` 仅表示仍在执行，不能判定完成。前端发布还须核对目标与线上 `SOURCE_REVISION`；服务 active 不替代浏览器业务验收。
+
 ## 已验收与待验收
 
 2026-11-11 用户反馈的服务器验收：Ubuntu 24.04、Node 22、Python 3.12、原生 PostgreSQL；数据库 connected；Nginx 页面及 CSS 为 200；standalone 启动 Ready；公网 API ONLINE，各页面和刷新正常。PostCSS 8.5.32 更新后服务器测试 10/10、生产构建成功、audit 为 0。这是用户提供的执行证据，并非维护者直连服务器验证。
 
-当前是 synthetic_demo / deterministic-demo。HTTPS、域名备案、访问控制、备份恢复演练和持续稳定性待验收；容器部署仍未验收。
+当时的数据模式为 synthetic_demo / deterministic-demo；当时 HTTPS、访问控制和备份恢复演练尚待验收。此为 2026-11-11 快照，后续记录见上方发布说明；持续稳定性和容器部署仍需独立验收。
 
 ## 初次部署（服务器 Linux shell）
 

@@ -21,7 +21,14 @@ saves a backup, restarts the backend and checks health. It rolls back on failure
 It shares the deployment lock with frontend releases. It does not change the
 frontend revision, database, report blobs or Nginx configuration.
 
-Run as root on ECS. The downloadable delivery name is `deploy-pdf-frame-v24.sh`.
+Run as root on ECS. The corrected downloadable delivery name is `deploy-pdf-frame-v24b.sh`.
+It uses a local regex import, so older backend files without a global `import re`
+are supported. The initial v24 script stopped before any changes on that layout.
 Use its `status` argument for progress and the receipt/backup location. Production
 authenticated visual acceptance requires reloading the report reader after it
 prints `PASS PDF same-origin embedding repair; backend healthy.`
+
+2026-12-06 production evidence: the v24b deployment unit exited successfully,
+all three application services were active, and the user confirmed via screenshot
+that the TCL 2025 annual report rendered with 267 pages. This confirms that report's
+embedded display, not every report or every browser navigation behavior.
