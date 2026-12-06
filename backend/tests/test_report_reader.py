@@ -47,6 +47,25 @@ def test_pdf_ranges_head_and_unknown(reader):
         r=c.get(url,headers={'Range':value});assert r.status_code==416 and r.headers['content-range']==f'bytes */{len(data)}'
     assert c.get('/api/v1/evidence/documents/'+'a'*64+'/pdf').status_code==404
 
+
+def test_pdf_embedding_is_same_origin_only_for_verified_responses(reader):
+    c,sha,data,_,_=reader;url=f'/api/v1/evidence/documents/{sha}/pdf'
+    for method,headers,status in [('GET',{},200),('GET',{'Range':'bytes=0-7'},206),('HEAD',{},200)]:
+        response=c.request(method,url,headers=headers)
+        assert response.status_code==status
+        assert response.headers['x-frame-options']=='SAMEORIGIN'
+        assert response.headers['content-security-policy']=="frame-ancestors 'self'"
+        assert response.headers['content-type']=='application/pdf'
+        assert response.headers['content-disposition'].startswith('inline;')
+    for path in ['/api/v1/companies','/api/v1/evidence/reader?chunk_id=chunk',
+                 '/api/v1/evidence/documents/'+'a'*64+'/pdf']:
+        assert c.get(path).headers['x-frame-options']=='DENY'
+    assert c.get(url,headers={'Range':'bytes=999999-'}).headers['x-frame-options']=='DENY'
+    c.cookies.clear()
+    response=c.get(url)
+    assert response.status_code==401
+    assert response.headers.get('x-frame-options')!='SAMEORIGIN'
+
 def test_auth_corruption_and_no_path_leak(reader,monkeypatch):
     c,sha,_,root,app=reader;url=f'/api/v1/evidence/documents/{sha}/pdf'
     c.cookies.clear();assert c.get(url).status_code==401

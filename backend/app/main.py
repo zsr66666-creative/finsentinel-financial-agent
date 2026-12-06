@@ -218,7 +218,16 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
         logger.info('%s %s %s %.2fms', request.method, request.url.path, response.status_code, elapsed_ms)
         response.headers['X-Process-Time-Ms'] = str(elapsed_ms)
         response.headers['X-Content-Type-Options'] = 'nosniff'
-        response.headers['X-Frame-Options'] = 'DENY'
+        # Only authenticated, verified PDF responses may be embedded by this site.
+        reader_pdf = (
+            request.method in ('GET', 'HEAD')
+            and re.fullmatch(r'/api/v1/evidence/documents/[0-9a-f]{64}/pdf', request.url.path)
+            and response.status_code in (200, 206)
+            and response.headers.get('content-type', '').split(';')[0] == 'application/pdf'
+        )
+        response.headers['X-Frame-Options'] = 'SAMEORIGIN' if reader_pdf else 'DENY'
+        if reader_pdf:
+            response.headers['Content-Security-Policy'] = "frame-ancestors 'self'"
         response.headers['Referrer-Policy'] = 'same-origin'
         return response
 
