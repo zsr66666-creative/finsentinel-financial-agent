@@ -219,9 +219,10 @@ def create_app(database_url=None, data_mode=None, create_schema=True, read_only=
         response.headers['X-Process-Time-Ms'] = str(elapsed_ms)
         response.headers['X-Content-Type-Options'] = 'nosniff'
         # Only authenticated, verified PDF responses may be embedded by this site.
+        import re as _pdf_frame_re
         reader_pdf = (
             request.method in ('GET', 'HEAD')
-            and re.fullmatch(r'/api/v1/evidence/documents/[0-9a-f]{64}/pdf', request.url.path)
+            and _pdf_frame_re.fullmatch(r'/api/v1/evidence/documents/[0-9a-f]{64}/pdf', request.url.path)
             and response.status_code in (200, 206)
             and response.headers.get('content-type', '').split(';')[0] == 'application/pdf'
         )

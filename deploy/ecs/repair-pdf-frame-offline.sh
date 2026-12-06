@@ -48,9 +48,10 @@ if not source.is_relative_to('/opt') or not source.is_file():raise SystemExit('U
 before=source.read_bytes();text=before.decode('utf-8')
 old="        response.headers['X-Frame-Options'] = 'DENY'"
 new='''        # Only authenticated, verified PDF responses may be embedded by this site.
+        import re as _pdf_frame_re
         reader_pdf = (
             request.method in ('GET', 'HEAD')
-            and re.fullmatch(r'/api/v1/evidence/documents/[0-9a-f]{64}/pdf', request.url.path)
+            and _pdf_frame_re.fullmatch(r'/api/v1/evidence/documents/[0-9a-f]{64}/pdf', request.url.path)
             and response.status_code in (200, 206)
             and response.headers.get('content-type', '').split(';')[0] == 'application/pdf'
         )
@@ -60,7 +61,6 @@ new='''        # Only authenticated, verified PDF responses may be embedded by t
 if new in text:
  print('PASS already repaired; no changes needed.');raise SystemExit(0)
 if text.count(old)!=1:raise SystemExit('Backend differs from expected middleware; no changes made.')
-if 'import re\n' not in text:raise SystemExit('Expected regex import missing; no changes made.')
 after=text.replace(old,new).encode('utf-8');ast.parse(after)
 # Execute the exact new policy against request/response objects without touching production DB.
 policy='\n'.join(line[8:] for line in new.splitlines())
