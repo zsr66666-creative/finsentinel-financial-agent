@@ -1,2 +1,4 @@
 # Deployment archives must contain Linux shell line endings on every host.
 *.sh text eol=lf
+# Screenshots are binary assets, never source-code diffs or normalized text.
+*.png binary
